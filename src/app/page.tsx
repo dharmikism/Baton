@@ -10,6 +10,7 @@ const SCREENS = [
   { href: "/inbox/demo", title: "Phone inbox", note: "Second phone. Buzzes when the link arrives." },
   { href: "/office/demo", title: "Office view", note: "Second tab. Three offices, three different briefs." },
   { href: "/self", title: "Self-referral", note: "For students who haven't told anyone. Same pipeline." },
+  { href: "/impact", title: "Impact dashboard", note: "The pilot metrics, live. Aggregates only, small counts hidden." },
   { href: "/pitch", title: "Pitch slides", note: "Six slides, arrow keys. Works offline." },
 ];
 

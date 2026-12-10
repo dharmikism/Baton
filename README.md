@@ -31,6 +31,8 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 | `/self` | Student | Self-referral: the student writes their own note, same scrub, gate and consent screen. The home page shows a poster QR for it |
 | `/pass/[token]` | Office | Opened by scanning the student's QR pass: the approved brief for that office only, plus "check in" |
 | `/office/demo` | Second tab | Each office's scoped brief, arriving live, with check-ins |
+| `/impact` | Dean, or the judges | Live pilot metrics: loop closed, median time to the right office, deadlines beaten, retells. Aggregates only, counts under 3 hidden. "Load a simulated term" fills it with clearly labelled synthetic data |
+| `/library` | Anyone watching | Where "Quick exit" lands: an ordinary library page with no Baton name |
 | `/pitch` | Projector | The six pitch slides (arrow keys). Slide 1 reads `src/data/survey.json` |
 | `/` | | Links, poster QR and "Reset demo data" between rehearsals |
 
@@ -49,6 +51,8 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 - **Code decides the rest:** service matching and cost-of-delay ranking (`src/lib/rank.ts`), and per-office briefs from a field allowlist (`src/lib/briefs.ts`). No AI text reaches an office. A safety concern always adds a confidential counselling stop.
 - **Relay:** a service with no slot within 48 hours (`typical_wait_hours`) hands over to its `backup_service_id`, keeping the original deadline. The demo shows it on the hostel message: room change (5-day wait) goes to the resident tutor.
 - **QR pass:** each booked stop gets a pass token derived from the student's link (HMAC). Only its hash is stored. Every pass view, check-in, approval and decline goes to the referral's audit log.
+- **Student safety:** the student pages have a "Quick exit" button (or Esc twice) that swaps the page for `/library` and removes it from the back button. Each stop has "Why this stop?" with the quoted words that led to it, and the rule that ranked it.
+- **Impact** (`src/lib/server/impact.ts`): aggregates computed from stored referrals, with any count of 1–2 suppressed. The simulated term is seeded, so it's identical at every rehearsal, and flagged `simulated`, so it never reaches the office or phone screens.
 - **Hindi:** UI text and catalog translations in `src/lib/i18n.ts` and `src/data/hi.json`. Brief values stay exactly as the office receives them.
 - **Catalog:** `src/data/services.json` (26 services) and `src/data/deadlines.json`. In demo mode deadlines use `offset_days` from today.
 - **Storage** (`src/lib/server/store.ts`): in memory locally, Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (run `supabase/schema.sql`). Live screens poll every 1–1.5 s.

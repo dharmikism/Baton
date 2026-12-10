@@ -54,6 +54,14 @@ export function locale(lang: Lang): string {
 }
 
 const en = {
+  quickExit: "Quick exit",
+  quickExitHint: "Or press Esc twice. Opens an ordinary library page.",
+  whyTitle: "Why this stop?",
+  whyYouSaid: "Based on:",
+  whyDeadline: (days: number) => `It's ranked here because its deadline closes in ${days} day${days === 1 ? "" : "s"}.`,
+  whyNoDeadline: "It has no deadline, so it comes after the stops that do.",
+  whyOptional: "It's optional: switch it off if you don't want it.",
+  whyCode: "Matched from the campus catalog by code. The AI only labels needs; it never picks offices.",
   privateLink: "Private link · no login",
   opening: "Opening your route…",
   fromYour: (role: string) => (role === SELF_ROLE ? "From Baton" : `From your ${roleName(role, "en")}`),
@@ -125,6 +133,14 @@ const en = {
 };
 
 const hi: typeof en = {
+  quickExit: "तुरंत बाहर",
+  quickExitHint: "या Esc दो बार दबाएँ। एक सामान्य लाइब्रेरी पेज खुलेगा।",
+  whyTitle: "यह पड़ाव क्यों?",
+  whyYouSaid: "इस आधार पर:",
+  whyDeadline: (days) => `यह यहाँ इसलिए है क्योंकि इसकी समय-सीमा ${days} दिन में बंद होती है।`,
+  whyNoDeadline: "इसकी कोई समय-सीमा नहीं, इसलिए यह समय-सीमा वाले पड़ावों के बाद आता है।",
+  whyOptional: "यह वैकल्पिक है: न चाहें तो बंद कर दें।",
+  whyCode: "कैंपस सूची से कोड ने मिलाया। AI सिर्फ़ ज़रूरतें पहचानता है, कार्यालय कभी नहीं चुनता।",
   privateLink: "निजी लिंक · लॉगिन नहीं",
   opening: "आपका रास्ता खुल रहा है…",
   fromYour: (role) => (role === SELF_ROLE ? "Baton की ओर से" : `आपके ${roleName(role, "hi")} की ओर से`),

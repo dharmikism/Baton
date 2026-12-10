@@ -25,11 +25,23 @@ Pitch line: *"The AI labels needs. Code decides who sees what. The student decid
 - All 6 should-haves: tag mode, Relay rerouting, Hindi switch, self-referral, QR pass, and the retell counter with time to connect.
 - An accessibility pass, in-app pitch slides, and a 20-message test set. `npm run eval` passes 20/20 with the keyword fallback.
 
+**Added after studying winning hackathon projects in this space:**
+
+| Inspired by | What winners did | What Baton does |
+| --- | --- | --- |
+| Haven (MongoDB AI Hackathon winner) | Discreet help for people who are being watched | Quick exit on student pages (button or Esc twice), which lands on a neutral library page |
+| CUCU (Pfizer 2024, 2nd) and AiPhysical (regional 1st) | An admin dashboard for staff and leadership | `/impact`, but privacy-first: aggregates only, small counts hidden, no text. It shows the three pilot metrics live |
+| TrueVoice (hackathon winner) | Non-directive, explains options, never pushes | "Why this stop?" on every stop, and a "Student said no" count shown as a healthy sign |
+| SafeSupportAI (HackRx 3.0 winner) | Answers grounded in citations, failing closed | Every need must quote the student's words or it is dropped; the student sees those quotes |
+
+The common thread in the winners: one-sentence problem, a live demo that proves behaviour, honest limits, and a visible impact number. The `/impact` page and the "See it live" link on the pitch's Impact slide cover the last of these.
+
 **Not yet done (needs a person, not code):**
 - [ ] Real survey results in `src/data/survey.json`, then set `"placeholder": false`. Slide 1 is marked placeholder until then.
 - [ ] Real campus data: the emergency number in `src/lib/crisis.ts`, services and deadlines in `src/data/`, and which services have reporting duties.
 - [ ] Test the live AI path with an API key. So far only the demo cache and the keyword fallback have been exercised.
 - [ ] Try `start-phone.bat` on the venue-like network, including scanning a QR pass from a phone.
+- [ ] Before the pitch, load the simulated term on `/impact` (it is clearly labelled as simulated), or explain that it fills with real data in a pilot.
 - [ ] Record the 90-second backup video and rehearse the 3-minute pitch (once with Wi-Fi off).
 
 ## Screens
@@ -42,6 +54,8 @@ Pitch line: *"The AI labels needs. Code decides who sees what. The student decid
 | `/self` | Student | Self-referral, same pipeline |
 | `/pass/[token]` | Office | Opened by scanning a QR pass: that office's brief, plus check-in |
 | `/office/demo` | Second tab | Three office columns; briefs arrive live |
+| `/impact` | Dean, judges | Live pilot metrics, aggregates only, small counts hidden |
+| `/library` | Anyone watching | Neutral page that "Quick exit" jumps to |
 | `/pitch` | Projector | Six slides, arrow keys |
 
 ## How it's built

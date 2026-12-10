@@ -92,6 +92,8 @@ export const ReferralDoc = z.object({
   briefs: z.array(Brief),
   /** Who saw what, when. Every brief view and check-in is logged. */
   audit: z.array(AuditEntry).default([]),
+  /** Synthetic referral for the impact dashboard demo. Never shown on office or inbox screens. */
+  simulated: z.boolean().default(false),
 });
 export type ReferralDoc = z.infer<typeof ReferralDoc>;
 

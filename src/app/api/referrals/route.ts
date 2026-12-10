@@ -38,6 +38,7 @@ export async function POST(request: Request) {
     connectedAt: null,
     briefs: [],
     audit: [],
+    simulated: false,
   };
   audit(doc, "created");
   await getStore().create(doc);

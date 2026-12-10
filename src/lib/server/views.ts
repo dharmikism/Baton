@@ -61,7 +61,11 @@ export function studentView(doc: ReferralDoc, token: string) {
     scrubbedText: doc.scrubbedText,
     tone: doc.tone,
     expiresAt: doc.expiresAt,
-    stops: doc.routes.map((r) => stopView(r)),
+    // "Why this stop?": the words that led to it. The student's own message (scrubbed), or the referrer's taps.
+    stops: doc.routes.map((r) => ({
+      ...stopView(r),
+      evidence: [...new Set(doc.needs.filter((n) => r.needCategories.includes(n.category)).map((n) => n.evidence))],
+    })),
     booked: bookedView(doc, token),
   };
 }

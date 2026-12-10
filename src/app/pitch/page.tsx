@@ -218,7 +218,12 @@ function ImpactSlide() {
   ];
   return (
     <div>
-      <H>What we'll measure in a pilot</H>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <H>What we'll measure in a pilot</H>
+        <Link href="/impact" target="_blank" className="rounded-xl border border-line bg-card px-5 py-2.5 text-lg font-semibold text-accent">
+          See it live →
+        </Link>
+      </div>
       <div className="mt-[5vh] grid gap-5 lg:grid-cols-3">
         {metrics.map((m, n) => (
           <div key={m.k} className="rounded-2xl border border-line bg-card p-6 shadow-sm">

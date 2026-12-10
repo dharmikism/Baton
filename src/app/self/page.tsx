@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { CrisisCard } from "@/components/CrisisCard";
+import { QuickExit } from "@/components/QuickExit";
 import { ScrubDiff } from "@/components/ScrubDiff";
 import { BatonMark, Card, DemoLabel, btn } from "@/components/ui";
 import { SELF_ROLE } from "@/lib/categories";
@@ -65,7 +66,8 @@ export default function SelfReferralPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 py-6">
+    <div className="mx-auto w-full max-w-xl px-4 pb-6 pt-12">
+      <QuickExit />
       <header className="mb-6 flex items-center justify-between">
         <span className="flex items-center gap-2 font-semibold">
           <BatonMark /> Baton

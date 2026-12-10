@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { QrCode } from "@/components/QrCode";
+import { QuickExit } from "@/components/QuickExit";
 import { BatonMark, DaysPill, DemoLabel, RerouteNote, ShieldBadge, btn } from "@/components/ui";
 import { buildBriefRows, formatDate, formatSlot, withheldItems, type BriefInput } from "@/lib/briefs";
 import { LANGS, STRINGS, deadlineText, locale, serviceText, withheldText, type Lang } from "@/lib/i18n";
 import type { StopChoice } from "@/lib/schemas";
-import type { BookedStop, StopView, StudentView } from "@/lib/server/views";
+import type { BookedStop, StudentView } from "@/lib/server/views";
 import { usePoll } from "@/lib/use-poll";
 
 type Phase = "loading" | "error" | "choosing" | "submitting" | "booked" | "paused" | "declined";
@@ -117,7 +118,8 @@ function StudentRoute() {
   }
 
   return (
-    <div lang={lang} className="mx-auto w-full max-w-xl px-4 pb-44 pt-5">
+    <div lang={lang} className="mx-auto w-full max-w-xl px-4 pb-44 pt-12">
+      <QuickExit label={t.quickExit} hint={t.quickExitHint} />
       <header className="mb-4 flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-semibold">
           <BatonMark /> Baton
@@ -242,7 +244,7 @@ function Stop({
   name,
   lang,
 }: {
-  stop: StopView;
+  stop: StudentView["stops"][number];
   last: boolean;
   choice: StopChoice | undefined;
   onChange: (p: Partial<StopChoice>) => void;
@@ -296,6 +298,28 @@ function Stop({
         )}
 
         <p className="mt-2 text-sm">{text.blurb}</p>
+
+        <details className="group mt-2 text-sm">
+          <summary className="cursor-pointer list-none font-medium text-accent">
+            <span aria-hidden className="mr-1 inline-block transition group-open:rotate-90">›</span>
+            {t.whyTitle}
+          </summary>
+          <div className="mt-2 space-y-1.5 rounded-xl bg-paper p-3">
+            {stop.evidence.length > 0 && (
+              <div>
+                <p className="text-xs text-muted">{t.whyYouSaid}</p>
+                {stop.evidence.map((e) => (
+                  <p key={e} lang="en" className="italic">
+                    “{e}”
+                  </p>
+                ))}
+              </div>
+            )}
+            <p>{stop.deadline ? t.whyDeadline(stop.deadline.daysLeft) : t.whyNoDeadline}</p>
+            {stop.optional && <p>{t.whyOptional}</p>}
+            <p className="text-xs text-muted">{t.whyCode}</p>
+          </div>
+        </details>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
           <ShieldBadge shield={s.shield} lang={lang} />
