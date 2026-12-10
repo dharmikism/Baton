@@ -1,0 +1,10 @@
+[
+  { "id": "emergency-fund-cycle", "label": "Emergency fund window closes", "date": "2026-12-12", "offset_days": 2, "consequence": "Next window opens in January" },
+  { "id": "lab-record-submission", "label": "Lab record extension requests close", "date": "2026-12-15", "offset_days": 5, "consequence": "Missed labs count as absent for the term" },
+  { "id": "attendance-condonation", "label": "Condonation requests close", "date": "2026-12-16", "offset_days": 6, "consequence": "Below 75% attendance blocks the exam" },
+  { "id": "fee-instalment", "label": "Fee instalment deadline", "date": "2026-12-19", "offset_days": 9, "consequence": "A late fine of ₹100 a day applies" },
+  { "id": "exam-registration", "label": "End-semester exam registration closes", "date": "2026-12-22", "offset_days": 12, "consequence": "Changes wait for the supplementary exam" },
+  { "id": "hostel-allotment", "label": "Next-term hostel allotment closes", "date": "2026-12-24", "offset_days": 14, "consequence": "Room changes wait until the next term" },
+  { "id": "scholarship-renewal", "label": "Scholarship renewal closes", "date": "2026-12-30", "offset_days": 20, "consequence": "The scholarship lapses for the term" },
+  { "id": "visa-renewal", "label": "Visa renewal filing window closes", "date": "2027-01-04", "offset_days": 25, "consequence": "Late filing needs an FRRO penalty" }
+]
