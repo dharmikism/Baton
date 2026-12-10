@@ -26,10 +26,13 @@ export async function POST(request: Request) {
     result = await triage(text, req.role);
   }
   const { output, source } = result;
+  const aiMs = Date.now() - started;
+  const r0 = performance.now();
   const routes = rankRoutes(output).map((r) => stopView(r));
+  const rankMs = performance.now() - r0;
 
   // Second net: the keyword gate on the server, plus the safety label.
   const crisis = crisisMatches(text).length > 0 || output.needs.some((n) => n.category === "safety_concern");
 
-  return Response.json({ triage: output, source, routes, crisis, text, ms: Date.now() - started });
+  return Response.json({ triage: output, source, routes, crisis, text, ms: Date.now() - started, aiMs, rankMs });
 }

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CrisisCard } from "@/components/CrisisCard";
+import { Pipeline } from "@/components/Pipeline";
 import { ScrubDiff } from "@/components/ScrubDiff";
 import { Card, DaysPill, DemoLabel, RerouteNote, ShieldBadge, TopBar, btn } from "@/components/ui";
 import { CATEGORY_LABELS, REFERRER_ROLES, type ReferrerRole } from "@/lib/categories";
@@ -21,6 +22,8 @@ interface TriageResponse {
   /** The text the routes were built from: the scrubbed message, or the tags in words. */
   text: string;
   ms: number;
+  aiMs: number;
+  rankMs: number;
 }
 
 type Mode = "text" | "tags";
@@ -41,6 +44,7 @@ export default function StaffPage() {
   const [tags, setTags] = useState<TagId[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [crisis, setCrisis] = useState<{ matched: string[]; ms: number } | null>(null);
+  const [timing, setTiming] = useState<{ scrubMs: number; gateMs: number } | null>(null);
   const [frozen, setFrozen] = useState<ScrubResult | null>(null);
   const [result, setResult] = useState<TriageResponse | null>(null);
   const [reply, setReply] = useState("");
@@ -55,6 +59,7 @@ export default function StaffPage() {
   function reset(keepText = false) {
     setPhase("idle");
     setCrisis(null);
+    setTiming(null);
     setFrozen(null);
     setResult(null);
     setReply("");
@@ -81,7 +86,9 @@ export default function StaffPage() {
     setCrisis(matched.length ? { matched, ms: gateMs } : null);
 
     // 2. Scrub: only the scrubbed text is ever sent. In tag mode, only the tag ids.
+    const t1 = performance.now();
     const s = mode === "text" ? scrub(text) : null;
+    setTiming({ scrubMs: performance.now() - t1, gateMs });
     setFrozen(s);
     setPhase("routing");
     setError(null);
@@ -160,6 +167,22 @@ export default function StaffPage() {
             Names, IDs and contacts removed before AI
           </span>
         }
+      />
+
+      <Pipeline
+        data={{
+          phase,
+          tagMode: mode === "tags",
+          removed: frozen?.removed ?? 0,
+          scrubMs: timing?.scrubMs ?? null,
+          gateMs: timing?.gateMs ?? null,
+          crisis: !!crisis,
+          source: result?.source ?? null,
+          aiMs: result?.aiMs ?? null,
+          rankMs: result?.rankMs ?? null,
+          stops: result?.routes.length ?? null,
+          status: phase === "sent" ? (status?.status ?? "sent") : null,
+        }}
       />
 
       <main className="mx-auto grid max-w-6xl gap-6 px-5 py-6 lg:grid-cols-[1fr_1.1fr]">
@@ -458,6 +481,7 @@ function StatusPanel({ status, link }: { status: ReferrerView | null; link: stri
             <Stat label="Times the student retold their story" value="0" />
             <Stat label="Time to the right office" value={elapsed !== null ? fmtDuration(elapsed) : "–"} />
           </div>
+          {status && <Timeline status={status} />}
         </div>
       ) : current === "declined" ? (
         <p className="my-6 text-center text-muted">
@@ -494,6 +518,35 @@ function StatusPanel({ status, link }: { status: ReferrerView | null; link: stri
       </p>
     </Card>
   );
+}
+
+/** Sent 0:00 → Opened +0:12 → Connected +0:48. Times only, never what was chosen. */
+function Timeline({ status }: { status: ReferrerView }) {
+  const t0 = Date.parse(status.createdAt);
+  const at = (iso: string | null) => (iso ? `+${fmtClock((Date.parse(iso) - t0) / 1000)}` : "–");
+  const points = [
+    { label: "Sent", time: "0:00" },
+    { label: "Opened", time: at(status.openedAt) },
+    { label: "Connected", time: at(status.connectedAt) },
+  ];
+  return (
+    <ol className="mt-4 flex items-center justify-center gap-2 text-sm" aria-label="Timeline">
+      {points.map((p, i) => (
+        <li key={p.label} className="flex items-center gap-2">
+          {i > 0 && <span aria-hidden className="h-0.5 w-8 bg-accent" />}
+          <span className="rounded-full bg-accent-soft px-3 py-1">
+            <span className="font-semibold text-accent">{p.label}</span>{" "}
+            <span className="font-mono tabular-nums text-muted">{p.time}</span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function fmtClock(s: number): string {
+  const m = Math.floor(s / 60);
+  return `${m}:${String(Math.round(s % 60)).padStart(2, "0")}`;
 }
 
 function Stat({ label, value }: { label: string; value: string }) {

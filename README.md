@@ -25,6 +25,7 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 
 | Path | Who | What |
 | --- | --- | --- |
+| `/stage` | Projector | Staff laptop, student phone and office board, all live in device frames on one screen. Use it if phone mirroring fails |
 | `/staff` | Professor (projector) | Paste a message **or tap up to 3 observations (tag mode, no text sent)**, see the scrub diff, route, edit the reply, send, watch status flip to Connected with retell count and time to connect |
 | `/inbox/demo` | Phone | Buzzes when the link arrives. Tap "turn on the buzz" once first |
 | `/r/[token]` | Student | Route strip, shields, deadlines, Relay reroutes, per-office toggles, redaction preview, Approve & book, then a QR pass per office. English / हिन्दी switch (or add `?lang=hi`) |
@@ -41,12 +42,14 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 - **Survey data:** put your real results in `src/data/survey.json` and set `"placeholder": false`. Until then slide 1 says "placeholder" on the chart.
 - **Campus details:** the emergency number in `src/lib/crisis.ts` and the catalog in `src/data/` are demo data.
 - **Test set:** `scripts/test-messages.json` has 20 messages (5 routine, 10 mixed, 5 crisis). With the app running, `npm run eval` checks the crisis gate, its speed, and that each message gets a sensible need.
+- **Backup video:** with the app running, `npm run record-demo` drives the real UI on `/stage` through the Riya script with captions and saves `demo-video/baton-demo.webm` (about 75 s). It needs Edge or Chrome, plus a one-time `npx playwright-core install ffmpeg`. It also works as a click-level end-to-end test.
 - **Phone QR scanning** needs `start-phone.bat`, so the QR holds the laptop's network address instead of `localhost`.
 
 ## How it works
 
 - **Browser:** crisis gate (`src/lib/crisis.ts`) and identifier scrub (`src/lib/scrub.ts`). Only scrubbed text is sent.
 - **AI, one narrow job** (`src/lib/server/triage.ts`): Claude labels up to 3 needs from a closed list of 12 and drafts the reply, validated with zod. Evidence must quote the scrubbed text. Order: demo cache → Claude (2 attempts) → keyword rules (`src/lib/fallback.ts`).
+- **Pipeline tracker** (`src/components/Pipeline.tsx`): the staff screen shows each step (scrub, crisis gate, AI, ranking, student, offices) lighting up with its real timing. The first two steps sit inside a "never leaves this browser" boundary. On Route, identifiers are struck through one after another.
 - **Tag mode** (`src/lib/tags.ts`): 11 observation tags map to need categories in code. Only tag ids leave the browser and no AI is called.
 - **Code decides the rest:** service matching and cost-of-delay ranking (`src/lib/rank.ts`), and per-office briefs from a field allowlist (`src/lib/briefs.ts`). No AI text reaches an office. A safety concern always adds a confidential counselling stop.
 - **Relay:** a service with no slot within 48 hours (`typical_wait_hours`) hands over to its `backup_service_id`, keeping the original deadline. The demo shows it on the hostel message: room change (5-day wait) goes to the resident tutor.

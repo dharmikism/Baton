@@ -1,3 +1,4 @@
+import type React from "react";
 import { Card } from "@/components/ui";
 import type { ScrubResult } from "@/lib/scrub";
 
@@ -11,6 +12,9 @@ export function ScrubDiff({
   sent: boolean;
   audience?: "staff" | "student";
 }) {
+  // Sweep order: the n-th identifier gets the n-th delay.
+  const order = new Map<number, number>();
+  result.segments.forEach((seg, i) => seg.kind && order.set(i, order.size));
   return (
     <Card className="space-y-3">
       <div className="flex items-center justify-between gap-2">
@@ -23,8 +27,19 @@ export function ScrubDiff({
         {result.segments.map((s, i) =>
           s.kind ? (
             <span key={i}>
-              <span className="scrubbed">{s.text}</span>
-              <span className="ml-0.5 rounded bg-accent-soft px-1 font-mono text-xs text-accent">{s.token}</span>
+              {/* After Route, identifiers are struck one after another, so the room can watch them go. */}
+              <span
+                className={sent ? "scrub-sweep" : "scrubbed"}
+                style={sent ? ({ "--d": `${order.get(i)! * 220}ms` } as React.CSSProperties) : undefined}
+              >
+                {s.text}
+              </span>
+              <span
+                className={`ml-0.5 rounded bg-accent-soft px-1 font-mono text-xs text-accent ${sent ? "token-in inline-block" : ""}`}
+                style={sent ? ({ "--d": `${order.get(i)! * 220 + 260}ms` } as React.CSSProperties) : undefined}
+              >
+                {s.token}
+              </span>
             </span>
           ) : (
             <span key={i}>{s.text}</span>

@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { QrCode } from "@/components/QrCode";
+import { Pipeline } from "@/components/Pipeline";
 import { BatonMark, DemoLabel, btn } from "@/components/ui";
 
 const SCREENS = [
+  { href: "/stage", title: "Stage view", note: "All three screens live on one projector. Start here if mirroring fails." },
   { href: "/staff", title: "Staff intake", note: "Laptop on the projector. Paste or tap, route, send." },
   { href: "/inbox/demo", title: "Phone inbox", note: "Second phone. Buzzes when the link arrives." },
   { href: "/office/demo", title: "Office view", note: "Second tab. Three offices, three different briefs." },
@@ -39,7 +41,31 @@ export default function Home() {
         <span className="text-accent">Baton makes every trusted adult on campus a right front door.</span>
       </p>
 
-      <div className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <section className="mt-10" aria-label="How it works">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted">How a disclosure travels</h2>
+        <div className="mt-2 overflow-hidden rounded-2xl border border-line">
+          <Pipeline
+            data={{
+              phase: "idle",
+              tagMode: false,
+              removed: null,
+              scrubMs: null,
+              gateMs: null,
+              crisis: false,
+              source: null,
+              aiMs: null,
+              rankMs: null,
+              stops: null,
+              status: null,
+            }}
+          />
+        </div>
+        <p className="mt-2 text-sm text-muted">
+          The AI labels needs. Code decides who sees what. The student decides last.
+        </p>
+      </section>
+
+      <div className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {SCREENS.map((s) => (
           <Link
             key={s.href}

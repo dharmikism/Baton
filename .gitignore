@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Recorded backup demo (regenerate with npm run record-demo)
+/demo-video/

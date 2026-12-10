@@ -36,18 +36,22 @@ Pitch line: *"The AI labels needs. Code decides who sees what. The student decid
 
 The common thread in the winners: one-sentence problem, a live demo that proves behaviour, honest limits, and a visible impact number. The `/impact` page and the "See it live" link on the pitch's Impact slide cover the last of these.
 
+**UI for the judges:** a live pipeline tracker on the staff screen (each step lights up with its real timing, inside a visible "never leaves this browser" boundary), an animated redaction sweep, a Sent → Opened → Connected timeline, and `/stage`, which shows all three screens at once.
+
 **Not yet done (needs a person, not code):**
 - [ ] Real survey results in `src/data/survey.json`, then set `"placeholder": false`. Slide 1 is marked placeholder until then.
 - [ ] Real campus data: the emergency number in `src/lib/crisis.ts`, services and deadlines in `src/data/`, and which services have reporting duties.
 - [ ] Test the live AI path with an API key. So far only the demo cache and the keyword fallback have been exercised.
 - [ ] Try `start-phone.bat` on the venue-like network, including scanning a QR pass from a phone.
 - [ ] Before the pitch, load the simulated term on `/impact` (it is clearly labelled as simulated), or explain that it fills with real data in a pilot.
-- [ ] Record the 90-second backup video and rehearse the 3-minute pitch (once with Wi-Fi off).
+- [x] Backup video: `npm run record-demo` records it automatically from `/stage` (saved to `demo-video/`, kept out of git). Re-record after any UI change.
+- [ ] Rehearse the 3-minute pitch (once with Wi-Fi off).
 
 ## Screens
 
 | Path | Who | Purpose |
 | --- | --- | --- |
+| `/stage` | Projector | All three screens live in device frames; the fallback for failed mirroring |
 | `/staff` | Professor, on the projector | Paste or tap, scrub diff, routes, reply, live status |
 | `/inbox/demo` | Demo phone | Stands in for the SMS carrying the link; vibrates and chimes |
 | `/r/[token]` | Student | Route strip, shields, deadlines, toggles, redaction preview, Approve & book, QR passes, English / हिन्दी |
