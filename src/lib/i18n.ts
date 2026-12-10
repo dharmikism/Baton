@@ -28,6 +28,7 @@ const ROLE_HI: Record<string, string> = {
   "Club or sports mentor": "क्लब या खेल मेंटर",
   "Peer mentor": "पीयर मेंटर",
   "Staff member": "स्टाफ़ सदस्य",
+  Friend: "दोस्त",
 };
 
 export function roleName(role: string, lang: Lang): string {
@@ -66,6 +67,8 @@ const en = {
   opening: "Opening your route…",
   fromYour: (role: string) => (role === SELF_ROLE ? "From Baton" : `From your ${roleName(role, "en")}`),
   yourRoute: "Your route",
+  hello: "Hi 👋 You're in charge here.",
+  reassure: ["🔒 Nothing shared yet", "✋ Say no to any stop", "⏱ About a minute"],
   youChoose: "You choose who sees what. No office knows anything about you until you tap Approve.",
   include: (name: string) => `Include ${name}`,
   optional: "Optional",
@@ -145,6 +148,8 @@ const hi: typeof en = {
   opening: "आपका रास्ता खुल रहा है…",
   fromYour: (role) => (role === SELF_ROLE ? "Baton की ओर से" : `आपके ${roleName(role, "hi")} की ओर से`),
   yourRoute: "आपका रास्ता",
+  hello: "नमस्ते 👋 यहाँ फ़ैसला आपका है।",
+  reassure: ["🔒 अभी कुछ साझा नहीं हुआ", "✋ किसी भी पड़ाव को मना करें", "⏱ लगभग एक मिनट"],
   youChoose: "कौन क्या देखेगा, यह आप तय करते हैं। जब तक आप ‘मंज़ूर करें’ नहीं दबाते, किसी कार्यालय को आपके बारे में कुछ पता नहीं चलता।",
   include: (name) => `${name} शामिल करें`,
   optional: "वैकल्पिक",

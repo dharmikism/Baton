@@ -44,7 +44,14 @@ export const REFERRER_ROLES = [
 ] as const;
 export type ReferrerRole = (typeof REFERRER_ROLES)[number];
 
+/**
+ * A worried friend. They get words to say and a link to pass on. They never
+ * file a report: nothing reaches an office unless the student approves.
+ */
+export const FRIEND_ROLE = "Friend" as const;
 /** A student who came to Baton directly, with no trusted adult in between. */
 export const SELF_ROLE = "Self-referral" as const;
-export const ALL_ROLES = [...REFERRER_ROLES, SELF_ROLE] as const;
+export const ALL_ROLES = [...REFERRER_ROLES, FRIEND_ROLE, SELF_ROLE] as const;
+/** Anyone who starts a Baton on someone else's behalf. */
+export type IntakeRole = ReferrerRole | typeof FRIEND_ROLE;
 export type AnyRole = (typeof ALL_ROLES)[number];

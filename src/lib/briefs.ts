@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, SELF_ROLE, type NeedCategory } from "./categories";
+import { CATEGORY_LABELS, FRIEND_ROLE, SELF_ROLE, type NeedCategory } from "./categories";
 import type { BriefField, Service } from "./catalog";
 import type { StopChoice, TriageOutput } from "./schemas";
 
@@ -94,7 +94,12 @@ export function buildBriefRows(input: BriefInput): BriefRow[] {
   if (fields.has("staff_text")) {
     rows.push({
       field: "staff_text",
-      label: input.referrerRole === SELF_ROLE ? "The student's message (names removed)" : "Referrer's message (names removed)",
+      label:
+        input.referrerRole === SELF_ROLE
+          ? "The student's message (names removed)"
+          : input.referrerRole === FRIEND_ROLE
+            ? "Message the friend received (names removed)"
+            : "Referrer's message (names removed)",
       value: input.scrubbedText,
     });
   }
@@ -102,7 +107,12 @@ export function buildBriefRows(input: BriefInput): BriefRow[] {
     rows.push({
       field: "referred_by_role",
       label: "Referred by",
-      value: input.referrerRole === SELF_ROLE ? "The student came directly (self-referral)" : `A ${input.referrerRole.toLowerCase()} (role only)`,
+      value:
+        input.referrerRole === SELF_ROLE
+          ? "The student came directly (self-referral)"
+          : input.referrerRole === FRIEND_ROLE
+            ? "A friend passed on the link. Not a report: the student chose to come."
+            : `A ${input.referrerRole.toLowerCase()} (role only)`,
     });
   }
   return rows;

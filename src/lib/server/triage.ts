@@ -9,7 +9,7 @@ import { demoCacheLookup } from "./demo-cache";
 
 const MODEL = "claude-opus-5-5";
 
-const SYSTEM_PROMPT = `You help a trusted adult on a university campus (a professor, TA, warden or mentor) route a student who confided in them to the right support offices. You do one narrow job: label the student's needs and draft a short reply. Code, not you, decides which offices are suggested and what each one sees.
+const SYSTEM_PROMPT = `You help a trusted person on a university campus (a professor, TA, warden, mentor or a friend) route a student who confided in them to the right support offices. You do one narrow job: label the student's needs and draft a short reply. Code, not you, decides which offices are suggested and what each one sees.
 
 The message has already had names, IDs and contact details replaced with tokens such as [STUDENT] or [ID]. Leave those tokens alone.
 
@@ -21,6 +21,7 @@ Rules:
 - tone: "urgent" if there is any risk to safety or a same-day crisis, "concerned" if several needs or real distress, otherwise "routine".
 - summary_for_student: one plain, warm sentence the student will read about why these routes were suggested. Talk to the student as "you".
 - reply_draft: two or three warm sentences in the trusted adult's voice, written to the student. Thank them, take one practical worry off their plate if the message allows, and say you're sending a few places that can help and that they choose what each one sees. Do not repeat health, family or money details back. No sign-off and no name.
+- If the role is "Friend", a fellow student is asking for help on a friend's behalf. reply_draft is then words the friend can say or text, in a casual student voice: that they've been thinking about it, that they found a page showing which offices can help, that nothing goes anywhere unless their friend says yes, and an offer to open it together. No advice, no diagnosis, no details from the message.
 - If the role is "Self-referral", the student wrote the message themselves. reply_draft is then two short sentences to the student from Baton: thank them for reaching out and say they choose what each office sees.`;
 
 let client: Anthropic | null = null;
@@ -50,7 +51,7 @@ async function callClaude(scrubbedText: string, role: string): Promise<TriageOut
     messages: [
       {
         role: "user",
-        content: `Trusted adult's role: ${role}\n\n<student_message>\n${scrubbedText}\n</student_message>`,
+        content: `Trusted person's role: ${role}\n\n<student_message>\n${scrubbedText}\n</student_message>`,
       },
     ],
   });

@@ -8,7 +8,7 @@ export function CrisisCard({
 }: {
   matched: string[];
   onDismiss?: () => void;
-  audience?: "staff" | "student";
+  audience?: "staff" | "friend" | "student";
 }) {
   const student = audience === "student";
   return (
@@ -17,7 +17,11 @@ export function CrisisCard({
         <div>
           <p className="text-xs font-bold uppercase tracking-wide text-danger">Safety first</p>
           <h2 className="mt-1 text-xl font-bold">
-            {student ? "You don't have to handle this alone. Talk to someone now." : "Talk to the student now. Don't just send a link."}
+            {student
+              ? "You don't have to handle this alone. Talk to someone now."
+              : audience === "friend"
+                ? "Be with your friend now, and get help together."
+                : "Talk to the student now. Don't just send a link."}
           </h2>
         </div>
         {onDismiss && (
@@ -27,7 +31,12 @@ export function CrisisCard({
         )}
       </div>
       <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm">
-        {(student ? CRISIS_CONTACTS.studentSteps : CRISIS_CONTACTS.steps).map((s) => (
+        {(student
+          ? CRISIS_CONTACTS.studentSteps
+          : audience === "friend"
+            ? CRISIS_CONTACTS.friendSteps
+            : CRISIS_CONTACTS.steps
+        ).map((s) => (
           <li key={s}>{s}</li>
         ))}
       </ol>

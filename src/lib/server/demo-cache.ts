@@ -1,14 +1,15 @@
 import "server-only";
+import { FRIEND_WORDS } from "../fallback";
 import { scrub } from "../scrub";
 import { SEED_MESSAGES } from "../seeds";
 import type { TriageOutput } from "../schemas";
 
 /**
- * Pre-recorded AI responses for the three seed messages, so the stage demo
+ * Pre-recorded AI responses for the seed messages, so the stage demo
  * works with no network. Keyed by the scrubbed text, which is deterministic.
  */
 const RESPONSES: Record<string, TriageOutput> = {
-  riya: {
+  rahul: {
     needs: [
       { category: "financial_shortfall", confidence: 0.86, evidence: "night shifts at my uncle's shop" },
       { category: "attendance_risk", confidence: 0.82, evidence: "sorry I missed lab again" },
@@ -43,6 +44,17 @@ const RESPONSES: Record<string, TriageOutput> = {
       "You mentioned being unwell before the exam, so these can help you get checked and sit the exam when you're ready.",
     reply_draft:
       "Thanks for letting me know, and I'm glad you reached out before the exam rather than after. There are proper options for this, so I'm sending you a few, and you choose what each office sees.",
+  },
+  karan: {
+    needs: [
+      { category: "financial_shortfall", confidence: 0.88, evidence: "hostel fee is due friday" },
+      { category: "food_insecurity", confidence: 0.84, evidence: "been skipping meals to save money" },
+      { category: "mental_wellbeing", confidence: 0.6, evidence: "I can't focus in class at all" },
+    ],
+    tone: "concerned",
+    summary_for_student:
+      "You mentioned the fee, meals and not being able to focus, so these offices can help with each, and your family isn't contacted.",
+    reply_draft: FRIEND_WORDS,
   },
 };
 

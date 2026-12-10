@@ -164,6 +164,7 @@ function StudentRoute() {
 
       {view && (phase === "choosing" || phase === "submitting") && (
         <>
+          <p className="mb-3 text-lg font-semibold">{t.hello}</p>
           <div className="rounded-2xl rounded-tl-sm bg-card p-4 shadow-sm ring-1 ring-line">
             <p className="text-xs font-semibold text-muted">{t.fromYour(view.referrerRole)}</p>
             <p lang="en" className="mt-1 leading-relaxed">
@@ -176,6 +177,13 @@ function StudentRoute() {
             {view.summaryForStudent}
           </p>
           <p className="mt-2 text-sm font-medium">{t.youChoose}</p>
+          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Before you start">
+            {t.reassure.map((r) => (
+              <li key={r} className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
+                {r}
+              </li>
+            ))}
+          </ul>
 
           <ol className="relative mt-5">
             {view.stops.map((stop, i) => (

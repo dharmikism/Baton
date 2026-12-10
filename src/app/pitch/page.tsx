@@ -160,6 +160,10 @@ function InsightSlide() {
         <br />
         <span className="text-accent">Baton makes them a right one.</span>
       </H>
+      <p className="mx-auto mt-[5vh] max-w-4xl text-[clamp(1rem,1.6vw,1.6rem)] leading-snug text-muted">
+        Many campuses hand staff a printed “Red Folder”: recognise, respond, refer.{" "}
+        <span className="font-semibold text-ink">Baton is the Red Folder that acts.</span>
+      </p>
     </div>
   );
 }
@@ -169,9 +173,13 @@ function DemoSlide() {
     <div className="text-center">
       <H>Live demo</H>
       <p className="mt-4 text-[clamp(1.1rem,1.8vw,1.8rem)] text-muted">One message. 20 seconds. Three offices, three different briefs.</p>
+      <p className="mt-2 text-[clamp(1rem,1.4vw,1.4rem)] text-muted">A professor starts it here. A worried friend can start one too.</p>
       <div className="mt-[5vh] flex flex-wrap justify-center gap-4 text-lg">
         <Link href="/staff" target="_blank" className="rounded-xl bg-accent px-6 py-3 font-semibold text-white">
           Open staff screen
+        </Link>
+        <Link href="/friend" target="_blank" className="rounded-xl border border-line bg-card px-6 py-3 font-semibold">
+          Open friend screen
         </Link>
         <Link href="/office/demo" target="_blank" className="rounded-xl border border-line bg-card px-6 py-3 font-semibold">
           Open office view
@@ -212,7 +220,10 @@ function TrustSlide() {
 
 function ImpactSlide() {
   const metrics = [
-    { k: "Time to first contact", v: "From disclosure to a booked slot with the right office" },
+    {
+      k: "Time to a booked slot",
+      v: "In a study of 2,690 referrals, warm handoffs alone didn't raise attendance. A shorter wait to the appointment did. Baton books it in the moment.",
+    },
     { k: "Retell count", v: "How many times the student has to explain it again" },
     { k: "Loop-closure rate", v: "Share of referrals that reach Connected" },
   ];
@@ -233,6 +244,11 @@ function ImpactSlide() {
           </div>
         ))}
       </div>
+      <p className="mt-[4vh] rounded-2xl bg-accent-soft px-6 py-4 text-[clamp(1rem,1.4vw,1.45rem)] leading-snug">
+        <span className="font-bold text-accent">Why now:</span> the Supreme Court's 2025 Sukdeb Saha guidelines require
+        written referral protocols, and staff training on referral at least twice a year.{" "}
+        <span className="font-semibold">Baton is that protocol as a 20-second tool.</span>
+      </p>
     </div>
   );
 }
@@ -245,7 +261,9 @@ function CloseSlide() {
       </div>
       <p className="mt-4 text-[clamp(3rem,7vw,7rem)] font-bold tracking-tight">Baton</p>
       <H>
-        <span className="text-accent">Every trusted adult on campus becomes a right front door.</span>
+        A professor, a warden, a friend.
+        <br />
+        <span className="text-accent">Baton turns each of them into a right front door.</span>
       </H>
       <p className="mt-[5vh] text-[clamp(1rem,1.6vw,1.6rem)] text-muted">Team 80</p>
     </div>

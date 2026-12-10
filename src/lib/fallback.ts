@@ -2,6 +2,10 @@ import type { NeedCategory } from "./categories";
 import { crisisMatches } from "./crisis";
 import type { TriageOutput } from "./schemas";
 
+/** Words a friend can say or text. Used whenever the AI didn't write them. */
+export const FRIEND_WORDS =
+  "Hey, I've been thinking about what you told me. I found a page that shows which offices on campus can actually help, and nothing goes to anyone unless you say yes. Want to open it together? I'm here either way.";
+
 /**
  * Rules fallback. Runs when the AI is unavailable, slow, or fails validation twice.
  * Same output shape as the AI, so everything downstream is identical.

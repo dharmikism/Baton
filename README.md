@@ -26,9 +26,10 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 | Path | Who | What |
 | --- | --- | --- |
 | `/stage` | Projector | Staff laptop, student phone and office board, all live in device frames on one screen. Use it if phone mirroring fails |
-| `/staff` | Professor (projector) | Paste a message **or tap up to 3 observations (tag mode, no text sent)**, see the scrub diff, route, edit the reply, send, watch status flip to Connected with retell count and time to connect |
+| `/staff` | Professor (projector) | Paste a message **or tap up to 3 observations (tag mode, no text sent)**, see the scrub diff, route, edit the reply, send, watch status flip to Connected, with a live stopwatch from message to booked slot and the retell count |
 | `/inbox/demo` | Phone | Buzzes when the link arrives. Tap "turn on the buzz" once first |
 | `/r/[token]` | Student | Route strip, shields, deadlines, Relay reroutes, per-office toggles, redaction preview, Approve & book, then a QR pass per office. English / हिन्दी switch (or add `?lang=hi`) |
+| `/friend` | A worried friend | Same intake in Friend mode: words to say instead of a staff reply, a link to pass on with a share button, and the same live status. It is not a report: nothing reaches an office unless the student approves |
 | `/self` | Student | Self-referral: the student writes their own note, same scrub, gate and consent screen. The home page shows a poster QR for it |
 | `/pass/[token]` | Office | Opened by scanning the student's QR pass: the approved brief for that office only, plus "check in" |
 | `/office/demo` | Second tab | Each office's scoped brief, arriving live, with check-ins |
@@ -42,7 +43,7 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 - **Survey data:** put your real results in `src/data/survey.json` and set `"placeholder": false`. Until then slide 1 says "placeholder" on the chart.
 - **Campus details:** the emergency number in `src/lib/crisis.ts` and the catalog in `src/data/` are demo data.
 - **Test set:** `scripts/test-messages.json` has 20 messages (5 routine, 10 mixed, 5 crisis). With the app running, `npm run eval` checks the crisis gate, its speed, and that each message gets a sensible need.
-- **Backup video:** with the app running, `npm run record-demo` drives the real UI on `/stage` through the Riya script with captions and saves `demo-video/baton-demo.webm` (about 75 s). It needs Edge or Chrome, plus a one-time `npx playwright-core install ffmpeg`. It also works as a click-level end-to-end test.
+- **Backup video:** with the app running, `npm run record-demo` drives the real UI on `/stage` through the Rahul script with captions and saves `demo-video/baton-demo.webm` (about 75 s). It needs Edge or Chrome, plus a one-time `npx playwright-core install ffmpeg`. It also works as a click-level end-to-end test.
 - **Phone QR scanning** needs `start-phone.bat`, so the QR holds the laptop's network address instead of `localhost`.
 
 ## How it works

@@ -4,9 +4,9 @@ Everything needed to pick this project up cold: what it is, how it's built, why 
 
 ## The idea
 
-Students in trouble rarely go straight to a support office. They tell whoever they trust: a professor, a TA, a hostel warden, a mentor. That person usually doesn't know which office handles what, so the student retells the story several times, or never gets help.
+Students in trouble rarely go straight to a support office. They tell whoever they trust: a professor, a TA, a hostel warden, a mentor, or a friend. That person usually doesn't know which office handles what, so the student retells the story several times, or never gets help.
 
-Baton is a 20-second referral tool for that trusted adult:
+Baton is a 20-second referral tool for that trusted person. A worried friend can start one too (Friend mode): they get words to say and a link to pass on, and they never file a report about anyone.
 
 1. The professor pastes the student's message, or taps up to 3 observations.
 2. Names, roll numbers, emails and phone numbers are removed **in the browser**, before anything is sent.
@@ -16,12 +16,18 @@ Baton is a 20-second referral tool for that trusted adult:
 6. The student gets a private link and sees the route, what each office would see and what it wouldn't, and decides. Nothing reaches any office until the student taps Approve.
 7. Each office gets its own scoped brief. The professor only sees "Connected ✓".
 
-Pitch line: *"The AI labels needs. Code decides who sees what. The student decides last."*
+Pitch line: *"Students don't tell the right office. They tell whoever they trust: a professor, a warden, a friend. Baton turns each of them into a right front door."*
+
+Trust line: *"The AI labels needs. Code decides who sees what. The student decides last."*
+
+Opening hook: many campuses hand staff a printed "Red Folder" (recognise, respond, refer). Baton is the Red Folder that acts.
+
+Why now: the Supreme Court's 2025 Sukdeb Saha guidelines require written referral protocols, and staff training on referral at least twice a year. Baton is that protocol as a 20-second tool.
 
 ## Status (December 2026)
 
 **Built and tested:**
-- All 10 must-haves from the build plan.
+- All 11 must-haves from the updated build plan (`Tab 1.md`), including Friend mode (`/friend`) and the time from message to booked slot, shown as a live stopwatch on the staff and friend screens.
 - All 6 should-haves: tag mode, Relay rerouting, Hindi switch, self-referral, QR pass, and the retell counter with time to connect.
 - An accessibility pass, in-app pitch slides, and a 20-message test set. `npm run eval` passes 20/20 with the keyword fallback.
 
@@ -35,6 +41,8 @@ Pitch line: *"The AI labels needs. Code decides who sees what. The student decid
 | SafeSupportAI (HackRx 3.0 winner) | Answers grounded in citations, failing closed | Every need must quote the student's words or it is dropped; the student sees those quotes |
 
 The common thread in the winners: one-sentence problem, a live demo that proves behaviour, honest limits, and a visible impact number. The `/impact` page and the "See it live" link on the pitch's Impact slide cover the last of these.
+
+**Friendlier UI (latest pass):** the home page opens with three doors ("A student told me something", "My friend is going through something", "I'm the one who needs help"). The intake has numbered steps, role chips with icons, a "What happens next" panel, and plainer words ("Find the right help", "3 places that can help"). The student page opens with a greeting and three reassurance chips.
 
 **UI for the judges:** a live pipeline tracker on the staff screen (each step lights up with its real timing, inside a visible "never leaves this browser" boundary), an animated redaction sweep, a Sent → Opened → Connected timeline, and `/stage`, which shows all three screens at once.
 
@@ -52,7 +60,8 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 | Path | Who | Purpose |
 | --- | --- | --- |
 | `/stage` | Projector | All three screens live in device frames; the fallback for failed mirroring |
-| `/staff` | Professor, on the projector | Paste or tap, scrub diff, routes, reply, live status |
+| `/staff` | Professor, on the projector | Paste or tap, scrub diff, routes, reply, live status, message-to-booked-slot clock |
+| `/friend` | A worried friend | Same intake: words to say instead of a staff reply, and a link to pass on. Not a report |
 | `/inbox/demo` | Demo phone | Stands in for the SMS carrying the link; vibrates and chimes |
 | `/r/[token]` | Student | Route strip, shields, deadlines, toggles, redaction preview, Approve & book, QR passes, English / हिन्दी |
 | `/self` | Student | Self-referral, same pipeline |
@@ -91,20 +100,34 @@ Next.js 16 (App Router, Cache Components on), TypeScript, Tailwind v4, zod, and 
 - **Polling instead of Supabase Realtime.** Works offline on localhost and on any network.
 - **No `temperature` setting.** Current models reject it. Structured output, low effort and validation give consistency instead.
 - **Slides are an app route**, so they work offline and stay consistent with the product.
-- **Demo mode** (on unless `DEMO_MODE=0`) keeps "closes in 2 days" true on any day, and serves cached answers for the 3 seed messages.
+- **Demo mode** (on unless `DEMO_MODE=0`) keeps "closes in 2 days" true on any day, and serves cached answers for the 4 seed messages (3 staff, 1 friend).
+- **Friend mode uses fixed words unless the AI writes them.** If a friend's request is answered from the cache, the rules or the tags, the reply is replaced with one fixed, reviewed friend message, so a friend never gets a professor's note.
+- **Message to booked slot is measured without mixing clocks:** the time from "Find the right help" to the link being made is measured on the referrer's device, and the time from link to booking on the server.
 
 ## Demo script
 
 Seed message, pasted on stage:
 
-> Ma'am, sorry I missed lab again. I've been doing night shifts at my uncle's shop since dad's surgery last month and I'm behind on everything. Can I submit the record next week? – Riya, 22BCE1043
+> Ma'am, sorry I missed lab again. I've been doing night shifts at my uncle's shop since dad's surgery last month and I'm behind on everything. Can I submit the record next week? – Rahul, 22BCE1043
 
 The expected route is:
 1. Emergency Student Fund (closes in 2 days).
 2. Lab attendance and record extension.
 3. Counselling, marked optional and confidential.
 
+Friend mode seed ("A friend's WhatsApp" on `/friend`): Karan's late-night message about the hostel fee and skipping meals. The friend gets the fee instalment plan, the mess meal card and optional counselling, plus words to say and a share button.
+
 Relay shows on the hostel seed message: the room change has a 5-day wait, so the route goes to the resident tutor.
+
+## Judge Q&A (new answers from the updated plan)
+
+| Question | Answer |
+| --- | --- |
+| Isn't this Starfish or EAB early alerts? | Those send academic flags to advisors, and faculty use is low (36.5% at one US campus). Baton covers any need, asks the student first, and books the slot in the same moment. |
+| Other teams route students too. What's different? | Every other entry we found waits for the student to start or watches their data. Baton starts with the person they already told. |
+| Can a friend report on someone? | No. A friend gets words to say and a link to pass on. Nothing reaches an office unless the student approves. |
+
+The full Q&A list is in the build plan (`Tab 1.md`).
 
 ## Gotchas
 
