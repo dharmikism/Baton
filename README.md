@@ -33,7 +33,7 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 | `/self` | Student | Self-referral: the student writes their own note, same scrub, gate and consent screen. The home page shows a poster QR for it |
 | `/pass/[token]` | Office | Opened by scanning the student's QR pass: the approved brief for that office only, plus "check in" |
 | `/office/demo` | Second tab | Each office's scoped brief, arriving live, with check-ins |
-| `/impact` | Dean, or the judges | Live pilot metrics: loop closed, median time to the right office, deadlines beaten, retells. Aggregates only, counts under 3 hidden. "Load a simulated term" fills it with clearly labelled synthetic data |
+| `/impact` | Dean, or the judges | Live pilot metrics: loop closed, median time to a booked slot, deadlines beaten, retells. Aggregates only, counts under 3 hidden. "Load a simulated term" fills it with clearly labelled synthetic data |
 | `/library` | Anyone watching | Where "Quick exit" lands: an ordinary library page with no Baton name |
 | `/pitch` | Projector | The six pitch slides (arrow keys). Slide 1 reads `src/data/survey.json` |
 | `/` | | Links, poster QR and "Reset demo data" between rehearsals |

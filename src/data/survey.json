@@ -1,6 +1,6 @@
 {
   "placeholder": true,
-  "note": "PLACEHOLDER numbers. Replace with your real Google Form results (question 1) and set placeholder to false.",
+  "note": "PLACEHOLDER numbers. Replace with your real Google Form results (question 1, and retells.pct from question 3) and set placeholder to false.",
   "respondents": 0,
   "question": "The last time you were struggling, who did you tell first?",
   "highlight": "Counsellor or support office",
@@ -13,5 +13,8 @@
     { "label": "No one", "pct": 0 },
     { "label": "Other", "pct": 0 }
   ],
-  "retells": { "label": "Average number of people or offices told before it was sorted (question 3)", "value": null }
+  "retells": {
+    "label": "Question 3: told 3 or more people or offices before it was sorted, or it was never sorted",
+    "pct": null
+  }
 }

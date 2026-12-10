@@ -91,6 +91,12 @@ function SurveySlide() {
           <span className="font-bold text-accent">{survey.placeholder ? "[x]" : `${highlight?.pct ?? 0}`}%</span> said a
           support office.
         </p>
+        <p className="mt-3 text-[clamp(1.2rem,2vw,2rem)] leading-snug text-muted">
+          <span className="font-bold text-ink">
+            {survey.placeholder || survey.retells.pct === null ? "[y]" : survey.retells.pct}%
+          </span>{" "}
+          explained it to three or more people, or never got it sorted.
+        </p>
       </div>
       <figure>
         <figcaption className="mb-4 text-[clamp(0.9rem,1.2vw,1.2rem)] font-semibold">
@@ -211,8 +217,8 @@ function TrustSlide() {
         ))}
       </div>
       <p className="mt-6 text-sm text-muted">
-        Designed for data minimisation and consent, with India's Digital Personal Data Protection Act 2023 in mind. Not a
-        compliance claim.
+        The AI runs on a commercial API that doesn't train on our inputs by default. Designed for data minimisation and
+        consent, with India's Digital Personal Data Protection Act 2023 in mind. Not a compliance claim.
       </p>
     </div>
   );

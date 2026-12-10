@@ -97,7 +97,7 @@ function weighted<T>(rand: () => number, items: [T, number][]): T {
 
 const ROLE_WEIGHTS: [AnyRole, number][] = [
   ["Professor", 30], ["Teaching assistant", 14], ["Hostel warden", 18], ["Club or sports mentor", 7],
-  ["Peer mentor", 11], ["Staff member", 8], ["Self-referral", 12],
+  ["Peer mentor", 11], ["Staff member", 8], ["Friend", 16], ["Self-referral", 12],
 ];
 const NEED_WEIGHTS: [NeedCategory, number][] = [
   ["financial_shortfall", 26], ["academic_deadline", 22], ["mental_wellbeing", 24], ["attendance_risk", 14],

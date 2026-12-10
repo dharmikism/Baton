@@ -71,8 +71,8 @@ export default function ImpactPage() {
                 k={data.k}
               />
               <Tile
-                label="Median time to the right office"
-                hint="From the referral to a booked slot"
+                label="Median time to a booked slot"
+                hint="From the referral to a booked slot with the right office"
                 value={data.medianMinutesToConnect === null ? null : fmtMinutes(data.medianMinutesToConnect)}
                 k={data.k}
               />

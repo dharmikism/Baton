@@ -47,7 +47,7 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 **UI for the judges:** a live pipeline tracker on the staff screen (each step lights up with its real timing, inside a visible "never leaves this browser" boundary), an animated redaction sweep, a Sent → Opened → Connected timeline, and `/stage`, which shows all three screens at once.
 
 **Not yet done (needs a person, not code):**
-- [ ] Real survey results in `src/data/survey.json`, then set `"placeholder": false`. Slide 1 is marked placeholder until then.
+- [ ] Real survey results in `src/data/survey.json` (question 1 for the chart, question 3 for `retells.pct`), then set `"placeholder": false`. Slide 1 is marked placeholder until then.
 - [ ] Real campus data: the emergency number in `src/lib/crisis.ts`, services and deadlines in `src/data/`, and which services have reporting duties.
 - [ ] Test the live AI path with an API key. So far only the demo cache and the keyword fallback have been exercised.
 - [ ] Try `start-phone.bat` on the venue-like network, including scanning a QR pass from a phone.
@@ -126,6 +126,8 @@ Relay shows on the hostel seed message: the room change has a 5-day wait, so the
 | Isn't this Starfish or EAB early alerts? | Those send academic flags to advisors, and faculty use is low (36.5% at one US campus). Baton covers any need, asks the student first, and books the slot in the same moment. |
 | Other teams route students too. What's different? | Every other entry we found waits for the student to start or watches their data. Baton starts with the person they already told. |
 | Can a friend report on someone? | No. A friend gets words to say and a link to pass on. Nothing reaches an office unless the student approves. |
+| What does it cost to run? | About $0.025 (roughly ₹2) per referral that uses the AI: one call at $4 per million input tokens and $20 per million output, about 1,200 tokens in and up to 1,000 out with thinking. Tag mode and the demo cache cost nothing. This corrects the plan's "a fraction of a rupee", which would only hold on a much smaller model. |
+| Does the AI provider train on what we send? | No, not by default: Anthropic doesn't use commercial API inputs or outputs for training unless you opt in or send feedback. The trust slide says so. |
 
 The full Q&A list is in the build plan (`Tab 1.md`).
 
