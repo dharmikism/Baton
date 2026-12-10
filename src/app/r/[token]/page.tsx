@@ -1,13 +1,19 @@
 "use client";
 
+import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
-import { BatonMark, DaysPill, DemoLabel, ShieldBadge, btn } from "@/components/ui";
+import { QrCode } from "@/components/QrCode";
+import { BatonMark, DaysPill, DemoLabel, RerouteNote, ShieldBadge, btn } from "@/components/ui";
 import { buildBriefRows, formatDate, formatSlot, withheldItems, type BriefInput } from "@/lib/briefs";
+import { LANGS, STRINGS, deadlineText, locale, serviceText, withheldText, type Lang } from "@/lib/i18n";
 import type { StopChoice } from "@/lib/schemas";
-import type { StopView, StudentView } from "@/lib/server/views";
+import type { BookedStop, StopView, StudentView } from "@/lib/server/views";
+import { usePoll } from "@/lib/use-poll";
 
 type Phase = "loading" | "error" | "choosing" | "submitting" | "booked" | "paused" | "declined";
+
+const LANG_KEY = "baton.lang";
 
 export default function StudentRoutePage() {
   return (
@@ -24,7 +30,21 @@ function StudentRoute() {
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, StopChoice>>({});
   const [name, setName] = useState("");
-  const [booked, setBooked] = useState<{ serviceId: string; slot: string }[]>([]);
+  const [lang, setLang] = useState<Lang>("en");
+  const t = STRINGS[lang];
+
+  // Remember the student's language on this device only.
+  useEffect(() => {
+    const saved = new URLSearchParams(window.location.search).get("lang") ?? localStorage.getItem(LANG_KEY);
+    if (saved === "hi" || saved === "en") {
+      const id = setTimeout(() => setLang(saved), 0);
+      return () => clearTimeout(id);
+    }
+  }, []);
+  function chooseLang(l: Lang) {
+    setLang(l);
+    localStorage.setItem(LANG_KEY, l);
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -47,10 +67,8 @@ function StudentRoute() {
           ]),
         ),
       );
-      if (v.status === "connected") {
-        setBooked(v.booked);
-        setPhase("booked");
-      } else if (v.status === "declined") setPhase("declined");
+      if (v.status === "connected") setPhase("booked");
+      else if (v.status === "declined") setPhase("declined");
       else setPhase("choosing");
     })().catch(() => {
       if (!cancelled) {
@@ -80,7 +98,7 @@ function StudentRoute() {
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Booking failed");
-      setBooked(json.booked);
+      setView({ ...view, status: "connected", booked: json.booked });
       setPhase("booked");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {
@@ -99,47 +117,63 @@ function StudentRoute() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-40 pt-5">
-      <header className="mb-4 flex items-center justify-between">
+    <div lang={lang} className="mx-auto w-full max-w-xl px-4 pb-44 pt-5">
+      <header className="mb-4 flex items-center justify-between gap-2">
         <span className="flex items-center gap-2 font-semibold">
           <BatonMark /> Baton
         </span>
-        <span className="text-xs text-muted">Private link · no login</span>
+        <div className="flex items-center gap-2">
+          <span className="hidden text-xs text-muted sm:inline">{t.privateLink}</span>
+          <div role="group" aria-label="Language" className="flex rounded-full border border-line bg-card p-0.5 text-xs">
+            {LANGS.map((l) => (
+              <button
+                key={l.id}
+                lang={l.id}
+                aria-pressed={lang === l.id}
+                onClick={() => chooseLang(l.id)}
+                className={`rounded-full px-2.5 py-1 font-medium ${lang === l.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+              >
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
       </header>
 
-      {phase === "loading" && <p className="py-20 text-center text-muted">Opening your route…</p>}
-      {phase === "error" && <p className="rounded-2xl bg-danger-soft p-5 text-danger">{error}</p>}
+      {phase === "loading" && <p className="py-20 text-center text-muted">{t.opening}</p>}
+      {phase === "error" && (
+        <p role="alert" className="rounded-2xl bg-danger-soft p-5 text-danger">
+          {error}
+        </p>
+      )}
 
-      {view && phase === "booked" && <Booked view={view} booked={booked} />}
+      {view && phase === "booked" && <Booked view={view} token={token} lang={lang} />}
 
       {view && phase === "paused" && (
-        <Notice title="Saved for later">
-          Nothing has been sent to any office. This link keeps working until {formatDate(view.expiresAt)}.{" "}
+        <Notice title={t.savedTitle}>
+          {t.savedBody(formatDate(view.expiresAt, locale(lang)))}{" "}
           <button className="underline" onClick={() => setPhase("choosing")}>
-            Go back to your route
+            {t.goBack}
           </button>
         </Notice>
       )}
 
-      {view && phase === "declined" && (
-        <Notice title="No problem">
-          Nothing was shared with any office. Your {view.referrerRole.toLowerCase()} only sees that you said no for now.
-          If you change your mind, just talk to them again.
-        </Notice>
-      )}
+      {view && phase === "declined" && <Notice title={t.declinedTitle}>{t.declinedBody(view.referrerRole)}</Notice>}
 
       {view && (phase === "choosing" || phase === "submitting") && (
         <>
           <div className="rounded-2xl rounded-tl-sm bg-card p-4 shadow-sm ring-1 ring-line">
-            <p className="text-xs font-semibold text-muted">From your {view.referrerRole.toLowerCase()}</p>
-            <p className="mt-1 leading-relaxed">{view.replyText}</p>
+            <p className="text-xs font-semibold text-muted">{t.fromYour(view.referrerRole)}</p>
+            <p lang="en" className="mt-1 leading-relaxed">
+              {view.replyText}
+            </p>
           </div>
 
-          <h1 className="mt-6 text-2xl font-bold tracking-tight">Your route</h1>
-          <p className="mt-1 text-muted">{view.summaryForStudent}</p>
-          <p className="mt-2 text-sm font-medium">
-            You choose who sees what. No office knows anything about you until you tap Approve.
+          <h1 className="mt-6 text-2xl font-bold tracking-tight">{t.yourRoute}</h1>
+          <p lang="en" className="mt-1 text-muted">
+            {view.summaryForStudent}
           </p>
+          <p className="mt-2 text-sm font-medium">{t.youChoose}</p>
 
           <ol className="relative mt-5">
             {view.stops.map((stop, i) => (
@@ -151,6 +185,7 @@ function StudentRoute() {
                 onChange={(p) => update(stop.serviceId, p)}
                 view={view}
                 name={name}
+                lang={lang}
               />
             ))}
           </ol>
@@ -158,14 +193,14 @@ function StudentRoute() {
           <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card/95 px-4 py-3 backdrop-blur">
             <div className="mx-auto max-w-xl space-y-2">
               <label className="block text-sm font-medium" htmlFor="name">
-                Your name <span className="font-normal text-muted">(only the offices you approve will see it)</span>
+                {t.yourName} <span className="font-normal text-muted">{t.nameNote}</span>
               </label>
               <div className="flex gap-2">
                 <input
                   id="name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Full name"
+                  placeholder={t.namePlaceholder}
                   autoComplete="name"
                   className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5"
                 />
@@ -174,16 +209,20 @@ function StudentRoute() {
                   onClick={approve}
                   disabled={!name.trim() || included.length === 0 || phase === "submitting"}
                 >
-                  {phase === "submitting" ? "Booking…" : `Approve & book ${included.length}`}
+                  {phase === "submitting" ? t.booking : t.approve(included.length)}
                 </button>
               </div>
-              {error && <p className="text-sm text-danger">{error}</p>}
+              {error && (
+                <p role="alert" className="text-sm text-danger">
+                  {error}
+                </p>
+              )}
               <div className="flex justify-between text-sm">
                 <button className={btn.ghost} onClick={() => setPhase("paused")}>
-                  Not now, keep this link
+                  {t.notNow}
                 </button>
                 <button className={btn.ghost} onClick={decline}>
-                  No thanks
+                  {t.noThanks}
                 </button>
               </div>
             </div>
@@ -201,6 +240,7 @@ function Stop({
   onChange,
   view,
   name,
+  lang,
 }: {
   stop: StopView;
   last: boolean;
@@ -208,10 +248,13 @@ function Stop({
   onChange: (p: Partial<StopChoice>) => void;
   view: StudentView;
   name: string;
+  lang: Lang;
 }) {
   if (!choice) return null;
+  const t = STRINGS[lang];
   const on = choice.include;
   const s = stop.service;
+  const text = serviceText(s, lang);
   const input: BriefInput = {
     service: s,
     needCategories: stop.needCategories,
@@ -224,11 +267,14 @@ function Stop({
   };
   const rows = buildBriefRows(input);
   const withheld = withheldItems(input);
+  const deadline = stop.deadline ? deadlineText(stop.deadline, lang) : null;
+  const from = stop.reroutedFromService;
 
   return (
     <li className="relative pb-5 pl-11">
       {!last && <span className={`absolute left-[15px] top-8 bottom-0 w-1 rounded ${on ? "bg-accent" : "bg-line"}`} />}
       <span
+        aria-hidden
         className={`absolute left-0 top-1 flex h-8 w-8 items-center justify-center rounded-full border-4 text-sm font-bold ${
           on ? "border-accent bg-card text-accent" : "border-line bg-paper text-muted"
         }`}
@@ -239,36 +285,41 @@ function Stop({
       <div className={`rounded-2xl border bg-card p-4 shadow-sm transition ${on ? "border-line" : "border-dashed border-line opacity-70"}`}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <p className="font-semibold leading-tight">{s.name}</p>
-            <p className="text-sm text-muted">{s.office}</p>
+            <h2 className="font-semibold leading-tight">{text.name}</h2>
+            <p className="text-sm text-muted">{text.office}</p>
           </div>
-          <Toggle on={on} onChange={(v) => onChange({ include: v })} label={`Include ${s.name}`} />
+          <Toggle on={on} onChange={(v) => onChange({ include: v })} label={t.include(text.name)} />
         </div>
 
-        <p className="mt-2 text-sm">{s.blurb}</p>
+        {from && (
+          <RerouteNote text={t.rerouted(serviceText(from, lang).name, Math.round(from.typical_wait_hours / 24))} />
+        )}
+
+        <p className="mt-2 text-sm">{text.blurb}</p>
 
         <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ShieldBadge shield={s.shield} />
-          {stop.optional && <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-muted">Optional</span>}
+          <ShieldBadge shield={s.shield} lang={lang} />
+          {stop.optional && <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-muted">{t.optional}</span>}
           {s.reporting_duty && (
-            <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">Must act on reports</span>
+            <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">{t.mustAct}</span>
           )}
         </div>
         <p className="mt-1 text-xs text-muted">
-          {s.shield === "confidential" ? "Stays with this service." : s.shield === "academic_record" ? "Outcome goes on your academic file." : "Case note kept by this office only."}{" "}
-          <DemoLabel />
+          {t.shieldLine[s.shield]} <DemoLabel lang={lang} />
         </p>
 
-        {stop.deadline && (
+        {stop.deadline && deadline && (
           <div className="mt-3 rounded-xl bg-paper p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">Last train</span>
-              <DaysPill days={stop.deadline.daysLeft} />
+              <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t.lastTrain}</span>
+              <DaysPill days={stop.deadline.daysLeft} lang={lang} />
             </div>
             <p className="mt-1 text-sm font-medium">
-              {stop.deadline.label}, {formatDate(stop.deadline.dateISO)}
+              {deadline.label}, {formatDate(stop.deadline.dateISO, locale(lang))}
             </p>
-            <p className="text-xs text-muted">If missed: {stop.deadline.consequence.toLowerCase()}.</p>
+            <p className="text-xs text-muted">
+              {t.ifMissed} {lang === "en" ? deadline.consequence.toLowerCase() : deadline.consequence}.
+            </p>
           </div>
         )}
 
@@ -276,23 +327,31 @@ function Stop({
           <>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div className="rounded-xl border border-accent/30 bg-accent-soft/50 p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-accent">What they'll see</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-accent">{t.theyllSee}</p>
                 <dl className="mt-1 space-y-1 text-sm">
                   {rows.map((r) => (
                     <div key={r.field}>
-                      <dt className="text-xs text-muted">{r.label}</dt>
-                      <dd className={`break-words ${r.field === "student" && !name.trim() ? "italic text-muted" : ""}`}>{r.value}</dd>
+                      <dt className="text-xs text-muted">{t.rowLabel[r.label] ?? r.label}</dt>
+                      <dd
+                        lang={r.field === "student" && !name.trim() ? undefined : "en"}
+                        className={`break-words ${r.field === "student" && !name.trim() ? "italic text-muted" : ""}`}
+                      >
+                        {r.field === "student" && !name.trim() && lang === "hi" ? "सिर्फ़ आपकी मंज़ूरी पर साझा होगा" : r.value}
+                      </dd>
                     </div>
                   ))}
                 </dl>
+                {lang !== "en" && <p className="mt-2 text-[11px] text-muted">{t.sentAsIs}</p>}
               </div>
               <div className="rounded-xl border border-line p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">What they won't</p>
+                <p className="text-xs font-bold uppercase tracking-wide text-muted">{t.theyWont}</p>
                 <ul className="mt-1 space-y-1 text-sm">
                   {withheld.map((w) => (
                     <li key={w} className="flex gap-1.5">
-                      <span aria-hidden className="text-muted">✕</span>
-                      {w}
+                      <span aria-hidden className="text-muted">
+                        ✕
+                      </span>
+                      {withheldText(w, view.referrerRole, lang)}
                     </li>
                   ))}
                 </ul>
@@ -301,21 +360,23 @@ function Stop({
 
             {s.optional_fields.length > 0 && (
               <div className="mt-3 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">Add more, only if you want</p>
+                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t.addMore}</p>
                 {s.optional_fields.includes("student_note") && (
                   <textarea
+                    aria-label={t.notePlaceholder}
                     value={choice.studentNote ?? ""}
                     onChange={(e) => onChange({ studentNote: e.target.value })}
                     rows={2}
-                    placeholder="A note for this office (optional)"
+                    placeholder={t.notePlaceholder}
                     className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 )}
                 {s.optional_fields.includes("dates_affected") && (
                   <input
+                    aria-label={t.datesPlaceholder}
                     value={choice.datesAffected ?? ""}
                     onChange={(e) => onChange({ datesAffected: e.target.value })}
-                    placeholder="Dates affected, e.g. 2-9 Dec (optional)"
+                    placeholder={t.datesPlaceholder}
                     className="w-full rounded-xl border border-line px-3 py-2 text-sm"
                   />
                 )}
@@ -323,14 +384,11 @@ function Stop({
                   <label className="flex items-start gap-2 text-sm">
                     <input
                       type="checkbox"
-                      className="mt-1"
+                      className="mt-1 accent-accent"
                       checked={choice.includeStaffText ?? false}
                       onChange={(e) => onChange({ includeStaffText: e.target.checked })}
                     />
-                    <span>
-                      Share the message your {view.referrerRole.toLowerCase()} received (names removed), so you don't have
-                      to explain it again
-                    </span>
+                    <span>{t.shareMessage(view.referrerRole)}</span>
                   </label>
                 )}
               </div>
@@ -338,7 +396,7 @@ function Stop({
 
             <div className="mt-3 flex flex-wrap items-center gap-2">
               <label className="text-sm font-medium" htmlFor={`slot-${s.id}`}>
-                Time
+                {t.time}
               </label>
               <select
                 id={`slot-${s.id}`}
@@ -348,7 +406,7 @@ function Stop({
               >
                 {stop.slots.map((sl) => (
                   <option key={sl} value={sl}>
-                    {formatSlot(sl)}
+                    {formatSlot(sl, locale(lang))}
                   </option>
                 ))}
               </select>
@@ -374,36 +432,65 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
   );
 }
 
-function Booked({ view, booked }: { view: StudentView; booked: { serviceId: string; slot: string }[] }) {
+function Booked({ view, token, lang }: { view: StudentView; token: string; lang: Lang }) {
+  const t = STRINGS[lang];
+  // Keep the passes live, so "Checked in" appears when the office scans.
+  const { data } = usePoll<StudentView>(`/api/r/${token}`, 3000);
+  const booked: BookedStop[] = data?.booked ?? view.booked;
+
+  // QR codes need an absolute URL. On the LAN launcher this is the laptop's IP, so a phone can scan it.
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setOrigin(window.location.origin), 0);
+    return () => clearTimeout(id);
+  }, []);
+
   return (
     <div className="space-y-4">
       <div className="animate-pop rounded-2xl bg-accent p-6 text-center text-white">
-        <div className="text-5xl">✓</div>
-        <h1 className="mt-2 text-2xl font-bold">You're booked</h1>
-        <p className="mt-1 text-white/85">Each office got only what you approved. You won't need to explain it again.</p>
+        <div aria-hidden className="text-5xl">
+          ✓
+        </div>
+        <h1 className="mt-2 text-2xl font-bold">{t.bookedTitle}</h1>
+        <p className="mt-1 text-white/85">{t.bookedBody}</p>
       </div>
       {booked.map((b) => {
         const stop = view.stops.find((s) => s.serviceId === b.serviceId);
         if (!stop) return null;
+        const text = serviceText(stop.service, lang);
+        const passPath = `/pass/${b.pass}`;
         return (
           <div key={b.serviceId} className="rounded-2xl border border-line bg-card p-4">
             <div className="flex items-start justify-between gap-2">
               <div>
-                <p className="font-semibold">{stop.service.name}</p>
-                <p className="text-sm text-muted">{stop.service.office}</p>
+                <h2 className="font-semibold">{text.name}</h2>
+                <p className="text-sm text-muted">{text.office}</p>
               </div>
-              <ShieldBadge shield={stop.service.shield} />
+              <ShieldBadge shield={stop.service.shield} lang={lang} />
             </div>
-            <p className="mt-2 font-medium">{formatSlot(b.slot)}</p>
-            {stop.service.what_to_bring.length > 0 && (
-              <p className="mt-1 text-sm text-muted">Bring: {stop.service.what_to_bring.join(", ")}</p>
+            <p className="mt-2 font-medium">{formatSlot(b.slot, locale(lang))}</p>
+            {text.bring.length > 0 && (
+              <p className="mt-1 text-sm text-muted">
+                {t.bring} {text.bring.join(", ")}
+              </p>
             )}
+            <div className="mt-3 flex items-center gap-4 rounded-xl bg-paper p-3">
+              {origin && <QrCode value={`${origin}${passPath}`} label={`${t.showPass}: ${text.name}`} size={112} />}
+              <div className="space-y-2 text-sm">
+                <p className="font-medium">{t.showPass}</p>
+                {b.checkedInAt ? (
+                  <p className="font-semibold text-accent">✓ {t.checkedIn}</p>
+                ) : (
+                  <Link href={passPath} target="_blank" className="text-accent underline">
+                    {t.openPass}
+                  </Link>
+                )}
+              </div>
+            </div>
           </div>
         );
       })}
-      <p className="text-center text-sm text-muted">
-        Your {view.referrerRole.toLowerCase()} sees “Connected” and nothing else.
-      </p>
+      <p className="text-center text-sm text-muted">{t.referrerSees(view.referrerRole)}</p>
     </div>
   );
 }

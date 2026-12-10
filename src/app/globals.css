@@ -75,3 +75,10 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .animate-arrive, .animate-banner, .animate-pop { animation: none; }
 }
+
+/* Keyboard focus: always visible, never on mouse click. */
+:where(a, button, input, select, textarea, [role="switch"]):focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 8px;
+}

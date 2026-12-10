@@ -4,10 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { DemoLabel, ShieldBadge, TopBar } from "@/components/ui";
 import { formatSlot } from "@/lib/briefs";
 import { getService } from "@/lib/catalog";
-import type { Brief } from "@/lib/schemas";
+import type { OfficeBrief } from "@/lib/server/views";
 import { usePoll } from "@/lib/use-poll";
-
-type OfficeBrief = Brief & { referralId: string };
 
 const MAIN_OFFICES = ["Financial Aid", "Academic Office", "Counselling Centre"];
 
@@ -97,6 +95,12 @@ function BriefCard({ brief, fresh }: { brief: OfficeBrief; fresh: boolean }) {
           </div>
         ))}
       </dl>
+      {brief.checkedInAt && (
+        <p className="mt-3 rounded-lg bg-accent-soft px-2 py-1 text-sm font-semibold text-accent">
+          ✓ Checked in with QR pass at{" "}
+          {new Date(brief.checkedInAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
+        </p>
+      )}
       <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         Approved by the student {new Date(brief.approvedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
         {service.reporting_duty && " · This service has a reporting duty"}

@@ -43,3 +43,8 @@ export const REFERRER_ROLES = [
   "Staff member",
 ] as const;
 export type ReferrerRole = (typeof REFERRER_ROLES)[number];
+
+/** A student who came to Baton directly, with no trusted adult in between. */
+export const SELF_ROLE = "Self-referral" as const;
+export const ALL_ROLES = [...REFERRER_ROLES, SELF_ROLE] as const;
+export type AnyRole = (typeof ALL_ROLES)[number];

@@ -25,18 +25,32 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 
 | Path | Who | What |
 | --- | --- | --- |
-| `/staff` | Professor (projector) | Paste, see the scrub diff, route, edit the reply, send, watch status flip to Connected |
+| `/staff` | Professor (projector) | Paste a message **or tap up to 3 observations (tag mode, no text sent)**, see the scrub diff, route, edit the reply, send, watch status flip to Connected with retell count and time to connect |
 | `/inbox/demo` | Phone | Buzzes when the link arrives. Tap "turn on the buzz" once first |
-| `/r/[token]` | Student | Route strip, shields, deadlines, per-office toggles, redaction preview, Approve & book |
-| `/office/demo` | Second tab | Each office's scoped brief, arriving live |
-| `/` | | Links and "Reset demo data" between rehearsals |
+| `/r/[token]` | Student | Route strip, shields, deadlines, Relay reroutes, per-office toggles, redaction preview, Approve & book, then a QR pass per office. English / हिन्दी switch (or add `?lang=hi`) |
+| `/self` | Student | Self-referral: the student writes their own note, same scrub, gate and consent screen. The home page shows a poster QR for it |
+| `/pass/[token]` | Office | Opened by scanning the student's QR pass: the approved brief for that office only, plus "check in" |
+| `/office/demo` | Second tab | Each office's scoped brief, arriving live, with check-ins |
+| `/pitch` | Projector | The six pitch slides (arrow keys). Slide 1 reads `src/data/survey.json` |
+| `/` | | Links, poster QR and "Reset demo data" between rehearsals |
+
+## Before the demo
+
+- **Survey data:** put your real results in `src/data/survey.json` and set `"placeholder": false`. Until then slide 1 says "placeholder" on the chart.
+- **Campus details:** the emergency number in `src/lib/crisis.ts` and the catalog in `src/data/` are demo data.
+- **Test set:** `scripts/test-messages.json` has 20 messages (5 routine, 10 mixed, 5 crisis). With the app running, `npm run eval` checks the crisis gate, its speed, and that each message gets a sensible need.
+- **Phone QR scanning** needs `start-phone.bat`, so the QR holds the laptop's network address instead of `localhost`.
 
 ## How it works
 
 - **Browser:** crisis gate (`src/lib/crisis.ts`) and identifier scrub (`src/lib/scrub.ts`). Only scrubbed text is sent.
 - **AI, one narrow job** (`src/lib/server/triage.ts`): Claude labels up to 3 needs from a closed list of 12 and drafts the reply, validated with zod. Evidence must quote the scrubbed text. Order: demo cache → Claude (2 attempts) → keyword rules (`src/lib/fallback.ts`).
-- **Code decides the rest:** service matching and cost-of-delay ranking (`src/lib/rank.ts`), and per-office briefs from a field allowlist (`src/lib/briefs.ts`). No AI text reaches an office.
-- **Catalog:** `src/data/services.json` (25 services) and `src/data/deadlines.json`. In demo mode deadlines use `offset_days` from today.
+- **Tag mode** (`src/lib/tags.ts`): 11 observation tags map to need categories in code. Only tag ids leave the browser and no AI is called.
+- **Code decides the rest:** service matching and cost-of-delay ranking (`src/lib/rank.ts`), and per-office briefs from a field allowlist (`src/lib/briefs.ts`). No AI text reaches an office. A safety concern always adds a confidential counselling stop.
+- **Relay:** a service with no slot within 48 hours (`typical_wait_hours`) hands over to its `backup_service_id`, keeping the original deadline. The demo shows it on the hostel message: room change (5-day wait) goes to the resident tutor.
+- **QR pass:** each booked stop gets a pass token derived from the student's link (HMAC). Only its hash is stored. Every pass view, check-in, approval and decline goes to the referral's audit log.
+- **Hindi:** UI text and catalog translations in `src/lib/i18n.ts` and `src/data/hi.json`. Brief values stay exactly as the office receives them.
+- **Catalog:** `src/data/services.json` (26 services) and `src/data/deadlines.json`. In demo mode deadlines use `offset_days` from today.
 - **Storage** (`src/lib/server/store.ts`): in memory locally, Supabase when `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are set (run `supabase/schema.sql`). Live screens poll every 1–1.5 s.
 
 ## Deploying (Vercel)

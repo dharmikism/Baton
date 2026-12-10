@@ -1,0 +1,17 @@
+{
+  "placeholder": true,
+  "note": "PLACEHOLDER numbers. Replace with your real Google Form results (question 1) and set placeholder to false.",
+  "respondents": 0,
+  "question": "The last time you were struggling, who did you tell first?",
+  "highlight": "Counsellor or support office",
+  "results": [
+    { "label": "Friend", "pct": 0 },
+    { "label": "Family", "pct": 0 },
+    { "label": "Professor or TA", "pct": 0 },
+    { "label": "Warden or RA", "pct": 0 },
+    { "label": "Counsellor or support office", "pct": 0 },
+    { "label": "No one", "pct": 0 },
+    { "label": "Other", "pct": 0 }
+  ],
+  "retells": { "label": "Average number of people or offices told before it was sorted (question 3)", "value": null }
+}

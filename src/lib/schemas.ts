@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { NeedCategory, REFERRER_ROLES } from "./categories";
+import { ALL_ROLES, NeedCategory } from "./categories";
+import { TAG_IDS } from "./tags";
 
 /** The AI contract. The model labels needs; code decides everything else. */
 export const TriageOutput = z.object({
@@ -18,15 +19,16 @@ export const TriageOutput = z.object({
 });
 export type TriageOutput = z.infer<typeof TriageOutput>;
 
-export const TriageSource = z.enum(["ai", "demo_cache", "rules_fallback"]);
+export const TriageSource = z.enum(["ai", "demo_cache", "rules_fallback", "tags"]);
 export type TriageSource = z.infer<typeof TriageSource>;
 
-export const ReferrerRole = z.enum(REFERRER_ROLES);
+export const ReferrerRole = z.enum(ALL_ROLES);
 
-export const TriageRequest = z.object({
-  scrubbedText: z.string().min(1).max(4000),
-  role: ReferrerRole,
-});
+/** Either scrubbed free text, or (tag mode) up to three observation tags and no text at all. */
+export const TriageRequest = z.union([
+  z.object({ scrubbedText: z.string().min(1).max(4000), role: ReferrerRole }),
+  z.object({ tags: z.array(z.enum(TAG_IDS)).min(1).max(3), role: ReferrerRole }),
+]);
 
 export const RouteStop = z.object({
   rank: z.number(),
@@ -35,6 +37,11 @@ export const RouteStop = z.object({
   confidence: z.number(),
   daysLeft: z.number(),
   optional: z.boolean(),
+  /** The deadline this stop races. Kept from the original service when Relay reroutes. Absent on old docs: use the service's. */
+  deadlineId: z.string().nullable().optional(),
+  /** Relay: the service that had no slot in time, and why this stop replaced it. */
+  reroutedFrom: z.string().nullable().optional(),
+  rerouteReason: z.string().nullable().optional(),
 });
 export type RouteStop = z.infer<typeof RouteStop>;
 
@@ -50,8 +57,18 @@ export const Brief = z.object({
   studentName: z.string(),
   slot: z.string(),
   approvedAt: z.string(),
+  /** sha256 of the QR pass token. The token itself is derived from the student's link and never stored. */
+  passHash: z.string().default(""),
+  checkedInAt: z.string().nullable().default(null),
 });
 export type Brief = z.infer<typeof Brief>;
+
+export const AuditEntry = z.object({
+  at: z.string(),
+  event: z.enum(["created", "opened", "approved", "declined", "pass_viewed", "checked_in"]),
+  serviceId: z.string().nullable().default(null),
+});
+export type AuditEntry = z.infer<typeof AuditEntry>;
 
 /** One referral, stored as a single document. Holds scrubbed text only, never the original paste. */
 export const ReferralDoc = z.object({
@@ -73,6 +90,8 @@ export const ReferralDoc = z.object({
   openedAt: z.string().nullable(),
   connectedAt: z.string().nullable(),
   briefs: z.array(Brief),
+  /** Who saw what, when. Every brief view and check-in is logged. */
+  audit: z.array(AuditEntry).default([]),
 });
 export type ReferralDoc = z.infer<typeof ReferralDoc>;
 

@@ -1,5 +1,5 @@
 import { getStore } from "@/lib/server/store";
-import { hashToken, isExpired, studentView } from "@/lib/server/views";
+import { audit, hashToken, isExpired, studentView } from "@/lib/server/views";
 
 /** The student's consent page data. Opening it flips the referrer's status to "Opened". */
 export async function GET(_request: Request, ctx: RouteContext<"/api/r/[token]">) {
@@ -12,7 +12,8 @@ export async function GET(_request: Request, ctx: RouteContext<"/api/r/[token]">
   if (doc.status === "sent") {
     doc.status = "opened";
     doc.openedAt = new Date().toISOString();
+    audit(doc, "opened");
     await store.update(doc);
   }
-  return Response.json(studentView(doc), { headers: { "Cache-Control": "no-store" } });
+  return Response.json(studentView(doc, token), { headers: { "Cache-Control": "no-store" } });
 }

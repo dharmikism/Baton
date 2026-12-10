@@ -2,12 +2,14 @@
 
 import { useMemo, useState } from "react";
 import { CrisisCard } from "@/components/CrisisCard";
-import { Card, DaysPill, DemoLabel, ShieldBadge, TopBar, btn } from "@/components/ui";
+import { ScrubDiff } from "@/components/ScrubDiff";
+import { Card, DaysPill, DemoLabel, RerouteNote, ShieldBadge, TopBar, btn } from "@/components/ui";
 import { CATEGORY_LABELS, REFERRER_ROLES, type ReferrerRole } from "@/lib/categories";
 import { crisisMatches } from "@/lib/crisis";
 import type { TriageOutput, TriageSource } from "@/lib/schemas";
 import { scrub, type ScrubResult } from "@/lib/scrub";
 import { SEED_MESSAGES } from "@/lib/seeds";
+import { MAX_TAGS, TAGS, TAG_IDS, type TagId } from "@/lib/tags";
 import { usePoll } from "@/lib/use-poll";
 import type { ReferrerView, StopView } from "@/lib/server/views";
 
@@ -16,8 +18,12 @@ interface TriageResponse {
   source: TriageSource;
   routes: StopView[];
   crisis: boolean;
+  /** The text the routes were built from: the scrubbed message, or the tags in words. */
+  text: string;
   ms: number;
 }
+
+type Mode = "text" | "tags";
 
 type Phase = "idle" | "routing" | "routed" | "sending" | "sent";
 
@@ -25,11 +31,14 @@ const SOURCE_LABEL: Record<TriageSource, string> = {
   ai: "Needs labelled by Claude · routes chosen by code",
   demo_cache: "Needs from the demo cache (offline-safe) · routes chosen by code",
   rules_fallback: "Needs from the keyword rules (AI unavailable) · routes chosen by code",
+  tags: "Needs from your taps, no AI and no text sent · routes chosen by code",
 };
 
 export default function StaffPage() {
   const [role, setRole] = useState<ReferrerRole>("Professor");
+  const [mode, setMode] = useState<Mode>("text");
   const [text, setText] = useState("");
+  const [tags, setTags] = useState<TagId[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [crisis, setCrisis] = useState<{ matched: string[]; ms: number } | null>(null);
   const [frozen, setFrozen] = useState<ScrubResult | null>(null);
@@ -51,19 +60,28 @@ export default function StaffPage() {
     setReply("");
     setReferral(null);
     setError(null);
-    if (!keepText) setText("");
+    if (!keepText) {
+      setText("");
+      setTags([]);
+    }
   }
 
+  function toggleTag(id: TagId) {
+    setTags((cur) => (cur.includes(id) ? cur.filter((t) => t !== id) : cur.length < MAX_TAGS ? [...cur, id] : cur));
+  }
+
+  const ready = mode === "text" ? text.trim().length > 0 : tags.length > 0;
+
   async function route() {
-    if (!text.trim()) return;
+    if (!ready) return;
     // 1. Crisis gate: deterministic and local, before anything leaves the browser.
     const t0 = performance.now();
-    const matched = crisisMatches(text);
+    const matched = mode === "text" ? crisisMatches(text) : tags.includes("seems_unsafe") ? [TAGS.seems_unsafe.label] : [];
     const gateMs = performance.now() - t0;
     setCrisis(matched.length ? { matched, ms: gateMs } : null);
 
-    // 2. Scrub: only the scrubbed text is ever sent.
-    const s = scrub(text);
+    // 2. Scrub: only the scrubbed text is ever sent. In tag mode, only the tag ids.
+    const s = mode === "text" ? scrub(text) : null;
     setFrozen(s);
     setPhase("routing");
     setError(null);
@@ -71,7 +89,7 @@ export default function StaffPage() {
       const res = await fetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scrubbedText: s.scrubbed, role }),
+        body: JSON.stringify(s ? { scrubbedText: s.scrubbed, role } : { tags, role }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Routing failed");
@@ -88,14 +106,14 @@ export default function StaffPage() {
   }
 
   async function send() {
-    if (!result || !frozen) return;
+    if (!result) return;
     setPhase("sending");
     try {
       const res = await fetch("/api/referrals", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          scrubbedText: frozen.scrubbed,
+          scrubbedText: result.text,
           role,
           triage: result.triage,
           source: result.source,
@@ -123,6 +141,15 @@ export default function StaffPage() {
   }
 
   const locked = phase !== "idle";
+  // Screen readers hear each change of state without hunting for it.
+  const announcement =
+    phase === "routing"
+      ? "Routing"
+      : phase === "routed" && result
+        ? `${result.routes.length} routes suggested`
+        : phase === "sent"
+          ? `Referral ${status?.status ?? "sent"}`
+          : "";
 
   return (
     <div className="min-h-screen">
@@ -160,6 +187,29 @@ export default function StaffPage() {
               ))}
             </select>
 
+            <div role="group" aria-label="How to describe it" className="mt-4 grid grid-cols-2 rounded-xl bg-paper p-1 text-sm">
+              {(
+                [
+                  ["text", "Paste their message"],
+                  ["tags", "Tap what you noticed"],
+                ] as const
+              ).map(([m, label]) => (
+                <button
+                  key={m}
+                  aria-pressed={mode === m}
+                  disabled={locked}
+                  onClick={() => setMode(m)}
+                  className={`rounded-lg px-3 py-1.5 font-medium transition ${mode === m ? "bg-card shadow-sm" : "text-muted hover:text-ink"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+
+            {mode === "tags" ? (
+              <TagPicker tags={tags} onToggle={toggleTag} locked={locked} />
+            ) : (
+              <>
             <label className="mt-4 block text-sm font-medium" htmlFor="msg">
               The student's message
             </label>
@@ -190,10 +240,12 @@ export default function StaffPage() {
                 ))}
               </div>
             )}
+              </>
+            )}
 
             <div className="mt-4 flex items-center gap-3">
               {phase === "idle" ? (
-                <button className={btn.primary} onClick={route} disabled={!text.trim()}>
+                <button className={btn.primary} onClick={route} disabled={!ready}>
                   Route →
                 </button>
               ) : (
@@ -201,15 +253,23 @@ export default function StaffPage() {
                   New referral
                 </button>
               )}
-              {error && <span className="text-sm text-danger">{error}</span>}
+              {error && (
+                <span role="alert" className="text-sm text-danger">
+                  {error}
+                </span>
+              )}
             </div>
           </Card>
 
-          {text.trim() && <ScrubDiff result={shown} sent={locked} />}
+          {mode === "text" && text.trim() && <ScrubDiff result={shown} sent={locked} />}
+          {mode === "tags" && tags.length > 0 && <TagsSent tags={tags} sent={locked} />}
         </section>
 
         {/* Right: crisis, routes, reply, status */}
-        <section className="space-y-4">
+        <section className="space-y-4" aria-label="Routes and status">
+          <p className="sr-only" aria-live="polite">
+            {announcement}
+          </p>
           {crisis && (
             <div>
               <CrisisCard matched={crisis.matched} />
@@ -246,9 +306,12 @@ export default function StaffPage() {
               </Card>
 
               <Card>
-                <h2 className="text-lg font-bold">Your reply</h2>
+                <h2 className="text-lg font-bold" id="reply-label">
+                  Your reply
+                </h2>
                 <p className="text-sm text-muted">Drafted in your voice. Edit it, then send it with the student's private link.</p>
                 <textarea
+                  aria-labelledby="reply-label"
                   value={reply}
                   onChange={(e) => setReply(e.target.value)}
                   rows={4}
@@ -276,39 +339,10 @@ export default function StaffPage() {
   );
 }
 
-function ScrubDiff({ result, sent }: { result: ScrubResult; sent: boolean }) {
-  return (
-    <Card className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-semibold">{sent ? "What left this browser" : "Before anything is sent"}</h2>
-        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">
-          {result.removed} identifier{result.removed === 1 ? "" : "s"} removed
-        </span>
-      </div>
-      <p className="leading-relaxed">
-        {result.segments.map((s, i) =>
-          s.kind ? (
-            <span key={i}>
-              <span className="scrubbed">{s.text}</span>
-              <span className="ml-0.5 rounded bg-accent-soft px-1 font-mono text-xs text-accent">{s.token}</span>
-            </span>
-          ) : (
-            <span key={i}>{s.text}</span>
-          ),
-        )}
-      </p>
-      <p className="text-xs text-muted">
-        Health and family context is still sent, so the AI can understand the need. No office sees anything until the
-        student approves.
-      </p>
-    </Card>
-  );
-}
-
 function RouteCard({ stop }: { stop: StopView }) {
   return (
     <li className="flex gap-3 rounded-xl border border-line p-3">
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
+      <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-ink text-sm font-bold text-white">
         {stop.rank}
       </span>
       <div className="min-w-0 flex-1">
@@ -322,6 +356,7 @@ function RouteCard({ stop }: { stop: StopView }) {
           <DaysPill days={stop.deadline ? stop.deadline.daysLeft : null} />
         </div>
         {stop.deadline && <p className="mt-1 text-xs text-muted">{stop.deadline.label}. {stop.deadline.consequence}.</p>}
+        {stop.rerouteReason && <RerouteNote text={`Relay: ${stop.rerouteReason}, so this stop goes to its backup.`} />}
       </div>
     </li>
   );
@@ -337,10 +372,58 @@ function EmptyState() {
   );
 }
 
+function TagPicker({ tags, onToggle, locked }: { tags: TagId[]; onToggle: (t: TagId) => void; locked: boolean }) {
+  return (
+    <fieldset className="mt-4">
+      <legend className="text-sm font-medium">
+        What did you notice? <span className="font-normal text-muted">Up to {MAX_TAGS}, most important first</span>
+      </legend>
+      <div className="mt-2 flex flex-wrap gap-2">
+        {TAG_IDS.map((id) => {
+          const on = tags.includes(id);
+          const full = !on && tags.length >= MAX_TAGS;
+          return (
+            <button
+              key={id}
+              aria-pressed={on}
+              disabled={locked || full}
+              onClick={() => onToggle(id)}
+              className={`rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-40 ${
+                on
+                  ? id === "seems_unsafe"
+                    ? "border-danger bg-danger text-white"
+                    : "border-accent bg-accent text-white"
+                  : "border-line bg-card hover:border-accent"
+              }`}
+            >
+              {on && <span className="mr-1 font-bold">{tags.indexOf(id) + 1}</span>}
+              {TAGS[id].label}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-muted">No free text. Only these taps leave the browser, and no AI is used.</p>
+    </fieldset>
+  );
+}
+
+function TagsSent({ tags, sent }: { tags: TagId[]; sent: boolean }) {
+  return (
+    <Card className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-semibold">{sent ? "What left this browser" : "What will be sent"}</h2>
+        <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent">No text at all</span>
+      </div>
+      <p className="font-mono text-sm">{JSON.stringify({ tags })}</p>
+      <p className="text-xs text-muted">No names, no message, nothing the student said. Just {tags.length} tap{tags.length === 1 ? "" : "s"}.</p>
+    </Card>
+  );
+}
+
 function Routing() {
   return (
     <Card className="flex items-center gap-3">
-      <span className="h-3 w-3 animate-ping rounded-full bg-accent" />
+      <span aria-hidden className="h-3 w-3 animate-ping rounded-full bg-accent" />
       <span className="font-medium">Routing…</span>
       <span className="text-sm text-muted">Labelling needs, then matching services in code</span>
     </Card>

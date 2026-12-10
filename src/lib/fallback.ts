@@ -22,7 +22,8 @@ const KEYWORDS: Record<NeedCategory, RegExp[]> = {
   ],
   academic_deadline: [
     /\bsubmi(?:t|ssion)\b/, /\bdeadline\b/, /\bassignment\b/, /\brecord\b/, /\bexam\b/,
-    /\bend[- ]sem\b/, /\bproject\b/, /\bextension\b/, /\bbehind on\b/,
+    /\bend[- ]sem\b/, /\bproject\b/, /\bextension\b/, /\bbehind (?:on|in)\b/, /\btutor(?:ing)?\b/,
+    /\bdon'?t understand\b/, /\bfail(?:ing)?\b/,
   ],
   physical_health: [
     /\bfever\b/, /\bsick\b/, /\bill\b/, /\binjur(?:y|ed)\b/, /\bpain\b/, /\bdoctor\b/,
@@ -77,11 +78,19 @@ export function rulesTriage(scrubbedText: string): TriageOutput {
     confidence: Math.min(0.8, 0.45 + 0.1 * s.hits),
     evidence: quoteAround(scrubbedText, s.first),
   }));
+
+  // A crisis phrase always puts wellbeing support on the route, first.
+  const crisis = crisisMatches(scrubbedText);
+  if (crisis.length && !needs.some((n) => n.category === "mental_wellbeing" || n.category === "safety_concern")) {
+    const at = Math.max(0, lower.indexOf(crisis[0].toLowerCase()));
+    needs.unshift({ category: "mental_wellbeing", confidence: 0.9, evidence: quoteAround(scrubbedText, at) });
+    needs.splice(3);
+  }
   if (needs.length === 0) {
     needs.push({ category: "other", confidence: 0.4, evidence: scrubbedText.slice(0, 120) });
   }
 
-  const urgent = crisisMatches(scrubbedText).length > 0 || /\b(urgent|tonight|immediately|right now)\b/.test(lower);
+  const urgent = crisis.length > 0 || /\b(urgent|tonight|immediately|right now)\b/.test(lower);
   const tone: TriageOutput["tone"] = urgent ? "urgent" : needs.length >= 2 ? "concerned" : "routine";
 
   return {

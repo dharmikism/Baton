@@ -1,7 +1,7 @@
 import { buildBriefRows } from "@/lib/briefs";
 import { ApproveRequest } from "@/lib/schemas";
 import { getStore } from "@/lib/server/store";
-import { hashToken, isExpired, newId, stopView } from "@/lib/server/views";
+import { audit, bookedView, hashToken, isExpired, newId, passToken, stopView } from "@/lib/server/views";
 
 /**
  * Student taps Approve & Book. Only now is identity attached, and each office
@@ -26,8 +26,11 @@ export async function POST(request: Request) {
     if (!choice?.include) continue;
     const view = stopView(stop, now);
     const slot = choice.slot && view.slots.includes(choice.slot) ? choice.slot : view.slots[0];
+    const id = newId("brf");
     briefs.push({
-      id: newId("brf"),
+      id,
+      passHash: hashToken(passToken(token, doc.id, id)),
+      checkedInAt: null,
       serviceId: stop.serviceId,
       office: view.service.office,
       rows: buildBriefRows({
@@ -50,7 +53,8 @@ export async function POST(request: Request) {
   doc.briefs = briefs;
   doc.status = "connected";
   doc.connectedAt = approvedAt;
+  for (const b of briefs) audit(doc, "approved", b.serviceId);
   await store.update(doc);
 
-  return Response.json({ booked: briefs.map((b) => ({ serviceId: b.serviceId, slot: b.slot })) });
+  return Response.json({ booked: bookedView(doc, token) });
 }

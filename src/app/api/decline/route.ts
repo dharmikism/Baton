@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { getStore } from "@/lib/server/store";
-import { hashToken } from "@/lib/server/views";
+import { audit, hashToken } from "@/lib/server/views";
 
 /** "No thanks". Nothing is sent to any office; the referrer only sees "Declined". */
 export async function POST(request: Request) {
@@ -12,6 +12,7 @@ export async function POST(request: Request) {
   if (!doc) return Response.json({ error: "This link isn't valid." }, { status: 404 });
   if (doc.status !== "connected") {
     doc.status = "declined";
+    audit(doc, "declined");
     await store.update(doc);
   }
   return Response.json({ status: doc.status });

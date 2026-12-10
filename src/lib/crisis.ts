@@ -53,4 +53,9 @@ export const CRISIS_CONTACTS = {
     "Share Tele-MANAS (14416). It is free, confidential and open 24×7.",
     "Tell the Dean of Students office, following your institution's protocol.",
   ],
+  studentSteps: [
+    "If you are in danger right now, call the campus emergency line or go to the nearest person you trust.",
+    "Call Tele-MANAS on 14416. It is free, confidential and open 24×7, in English and Hindi.",
+    "You can still see your support route below. Nobody is told anything unless you approve it.",
+  ],
 };

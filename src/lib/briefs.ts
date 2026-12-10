@@ -1,4 +1,4 @@
-import { CATEGORY_LABELS, type NeedCategory } from "./categories";
+import { CATEGORY_LABELS, SELF_ROLE, type NeedCategory } from "./categories";
 import type { BriefField, Service } from "./catalog";
 import type { StopChoice, TriageOutput } from "./schemas";
 
@@ -9,6 +9,7 @@ import type { StopChoice, TriageOutput } from "./schemas";
  */
 
 export interface DeadlineInfo {
+  id?: string;
   label: string;
   dateISO: string;
   consequence: string;
@@ -33,8 +34,8 @@ export interface BriefRow {
   value: string;
 }
 
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
+export function formatDate(iso: string, locale = "en-IN"): string {
+  return new Date(iso).toLocaleDateString(locale, { weekday: "short", day: "numeric", month: "short" });
 }
 
 function urgencyText(tone: BriefInput["tone"], deadline: DeadlineInfo | null): string {
@@ -91,27 +92,40 @@ export function buildBriefRows(input: BriefInput): BriefRow[] {
     rows.push({ field: "student_note", label: "Note from the student", value: input.choice.studentNote!.trim() });
   }
   if (fields.has("staff_text")) {
-    rows.push({ field: "staff_text", label: "Referrer's message (names removed)", value: input.scrubbedText });
+    rows.push({
+      field: "staff_text",
+      label: input.referrerRole === SELF_ROLE ? "The student's message (names removed)" : "Referrer's message (names removed)",
+      value: input.scrubbedText,
+    });
   }
   if (fields.has("referred_by_role")) {
-    rows.push({ field: "referred_by_role", label: "Referred by", value: `A ${input.referrerRole.toLowerCase()} (role only)` });
+    rows.push({
+      field: "referred_by_role",
+      label: "Referred by",
+      value: input.referrerRole === SELF_ROLE ? "The student came directly (self-referral)" : `A ${input.referrerRole.toLowerCase()} (role only)`,
+    });
   }
   return rows;
 }
 
-/** The "what they won't see" list for the redaction preview. */
-export function withheldItems(input: BriefInput): string[] {
+export type WithheldKey =
+  | "why_generic"
+  | "why_unless_note"
+  | "what_you_told"
+  | "what_you_wrote"
+  | "health_family"
+  | "other_offices"
+  | "nothing_back";
+
+/** The "what they won't see" list for the redaction preview, as keys the page translates. */
+export function withheldItems(input: BriefInput): WithheldKey[] {
   const rows = new Set(buildBriefRows(input).map((r) => r.field));
-  const out: string[] = [];
-  if (rows.has("need_summary_generic")) {
-    out.push("Why you need it. They only see “verified temporary disruption”");
-  } else if (!rows.has("need_summary") && !rows.has("student_note")) {
-    out.push("Why you're coming, unless you add a note");
-  }
-  if (!rows.has("staff_text")) out.push(`What you told your ${input.referrerRole.toLowerCase()}`);
-  out.push("Health and family details");
-  out.push("Which other offices are on your route");
-  if (input.service.shield === "confidential") out.push("Nothing goes back to your department");
+  const out: WithheldKey[] = [];
+  if (rows.has("need_summary_generic")) out.push("why_generic");
+  else if (!rows.has("need_summary") && !rows.has("student_note")) out.push("why_unless_note");
+  if (!rows.has("staff_text")) out.push(input.referrerRole === SELF_ROLE ? "what_you_wrote" : "what_you_told");
+  out.push("health_family", "other_offices");
+  if (input.service.shield === "confidential") out.push("nothing_back");
   return out;
 }
 
@@ -131,8 +145,8 @@ export function demoSlots(service: Service, now = new Date()): string[] {
   return out;
 }
 
-export function formatSlot(iso: string): string {
-  return new Date(iso).toLocaleString("en-IN", {
+export function formatSlot(iso: string, locale = "en-IN"): string {
+  return new Date(iso).toLocaleString(locale, {
     weekday: "short",
     day: "numeric",
     month: "short",

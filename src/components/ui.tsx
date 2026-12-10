@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { SHIELD_INFO, type Shield } from "@/lib/catalog";
+import { STRINGS, type Lang } from "@/lib/i18n";
 
 const SHIELD_STYLE: Record<Shield, string> = {
   confidential: "bg-conf-soft text-conf border-conf/30",
@@ -14,8 +15,8 @@ const SHIELD_ICON: Record<Shield, string> = {
   academic_record: "📄",
 };
 
-export function ShieldBadge({ shield, withDetail = false }: { shield: Shield; withDetail?: boolean }) {
-  const info = SHIELD_INFO[shield];
+export function ShieldBadge({ shield, withDetail = false, lang = "en" }: { shield: Shield; withDetail?: boolean; lang?: Lang }) {
+  const info = { ...SHIELD_INFO[shield], label: STRINGS[lang].shield[shield] };
   return (
     <span className="inline-flex flex-col gap-0.5">
       <span
@@ -29,20 +30,20 @@ export function ShieldBadge({ shield, withDetail = false }: { shield: Shield; wi
   );
 }
 
-export function DaysPill({ days }: { days: number | null }) {
+export function DaysPill({ days, lang = "en" }: { days: number | null; lang?: Lang }) {
+  const label = STRINGS[lang].daysPill(days);
   if (days === null) {
-    return <span className="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted">No deadline</span>;
+    return <span className="rounded-full bg-paper px-2 py-0.5 text-xs font-medium text-muted">{label}</span>;
   }
   const tone =
     days <= 3 ? "bg-danger-soft text-danger" : days <= 7 ? "bg-warn-soft text-warn" : "bg-paper text-muted";
-  const label = days <= 0 ? "Closes today" : `Closes in ${days} day${days === 1 ? "" : "s"}`;
   return <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>;
 }
 
-export function DemoLabel({ className = "" }: { className?: string }) {
+export function DemoLabel({ className = "", lang = "en" }: { className?: string; lang?: Lang }) {
   return (
     <span className={`text-[11px] font-medium uppercase tracking-wide text-muted ${className}`}>
-      Demo data, configured per institution
+      {STRINGS[lang].demoData}
     </span>
   );
 }
@@ -84,3 +85,13 @@ export const btn = {
     "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 font-medium text-ink transition hover:bg-paper disabled:opacity-50",
   ghost: "inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm text-muted hover:bg-paper hover:text-ink",
 };
+
+/** Relay: shown on a stop that replaced a service with no slot in time. */
+export function RerouteNote({ text }: { text: string }) {
+  return (
+    <p className="mt-2 flex gap-1.5 rounded-lg bg-limited-soft px-2.5 py-1.5 text-xs text-limited">
+      <span aria-hidden>↪</span>
+      <span>{text}</span>
+    </p>
+  );
+}

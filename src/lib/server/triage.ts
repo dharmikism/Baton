@@ -20,7 +20,8 @@ Rules:
 - Never name services, offices or medical diagnoses anywhere in your output.
 - tone: "urgent" if there is any risk to safety or a same-day crisis, "concerned" if several needs or real distress, otherwise "routine".
 - summary_for_student: one plain, warm sentence the student will read about why these routes were suggested. Talk to the student as "you".
-- reply_draft: two or three warm sentences in the trusted adult's voice, written to the student. Thank them, take one practical worry off their plate if the message allows, and say you're sending a few places that can help and that they choose what each one sees. Do not repeat health, family or money details back. No sign-off and no name.`;
+- reply_draft: two or three warm sentences in the trusted adult's voice, written to the student. Thank them, take one practical worry off their plate if the message allows, and say you're sending a few places that can help and that they choose what each one sees. Do not repeat health, family or money details back. No sign-off and no name.
+- If the role is "Self-referral", the student wrote the message themselves. reply_draft is then two short sentences to the student from Baton: thank them for reaching out and say they choose what each office sees.`;
 
 let client: Anthropic | null = null;
 function getClient(): Anthropic {

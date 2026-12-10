@@ -1,11 +1,15 @@
+import { SELF_ROLE } from "@/lib/categories";
 import { rankRoutes } from "@/lib/rank";
 import { CreateReferralRequest, type ReferralDoc } from "@/lib/schemas";
 import { getStore } from "@/lib/server/store";
-import { newId, newToken } from "@/lib/server/views";
+import { audit, newId, newToken } from "@/lib/server/views";
 
 const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-/** Staff taps Send: create the referral and its signed, expiring consent link. */
+/**
+ * Staff taps Send (or a student self-refers): create the referral and its
+ * signed, expiring consent link.
+ */
 export async function POST(request: Request) {
   const body = CreateReferralRequest.safeParse(await request.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
@@ -16,7 +20,8 @@ export async function POST(request: Request) {
   const doc: ReferralDoc = {
     id: newId("ref"),
     tokenHash: hash,
-    demoInboxToken: token,
+    // Self-referrals go straight to the student's own screen, not the demo phone.
+    demoInboxToken: role === SELF_ROLE ? null : token,
     referrerRole: role,
     scrubbedText,
     tone: triage.tone,
@@ -32,7 +37,9 @@ export async function POST(request: Request) {
     openedAt: null,
     connectedAt: null,
     briefs: [],
+    audit: [],
   };
+  audit(doc, "created");
   await getStore().create(doc);
 
   return Response.json({ id: doc.id, link: `/r/${token}` });
