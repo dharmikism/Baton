@@ -1,5 +1,5 @@
 /**
- * Runs the 20 test messages through the real pipeline:
+ * Runs the test messages through the real pipeline:
  *   browser scrub + crisis gate (imported directly) -> POST /api/triage on a running server.
  * Usage: start the app (start.bat or `npm run dev`), then `npm run eval` (or `node scripts/eval.mts [baseUrl]`).
  * Checks: crisis gate fires exactly on the crisis messages, the gate stays under 100 ms,

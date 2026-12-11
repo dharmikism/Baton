@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { QrCode } from "@/components/QrCode";
 import { BatonMark } from "@/components/ui";
+import { usePoll } from "@/lib/use-poll";
 import survey from "@/data/survey.json";
 
 /**
@@ -76,69 +78,113 @@ function H({ children }: { children: ReactNode }) {
 }
 
 function SurveySlide() {
+  // No survey yet? Ask the judges instead: their phones fill the chart live.
+  return survey.placeholder ? <RoomPollSlide /> : <RealSurveySlide />;
+}
+
+function RealSurveySlide() {
   const data = survey.results;
-  const max = Math.max(1, ...data.map((d) => d.pct));
   const highlight = data.find((d) => d.label === survey.highlight);
-  const empty = data.every((d) => d.pct === 0);
   return (
     <div className="grid items-center gap-[4vw] lg:grid-cols-[1fr_1.3fr]">
       <div>
-        <H>
-          We asked {survey.placeholder ? "[N]" : survey.respondents} students who they told first.
-        </H>
+        <H>We asked {survey.respondents} students who they told first.</H>
         <p className="mt-6 text-[clamp(1.2rem,2vw,2rem)] leading-snug text-muted">
-          Only{" "}
-          <span className="font-bold text-accent">{survey.placeholder ? "[x]" : `${highlight?.pct ?? 0}`}%</span> said a
-          support office.
+          Only <span className="font-bold text-accent">{highlight?.pct ?? 0}%</span> said a support office.
         </p>
-        <p className="mt-3 text-[clamp(1.2rem,2vw,2rem)] leading-snug text-muted">
-          <span className="font-bold text-ink">
-            {survey.placeholder || survey.retells.pct === null ? "[y]" : survey.retells.pct}%
-          </span>{" "}
-          explained it to three or more people, or never got it sorted.
-        </p>
-      </div>
-      <figure>
-        <figcaption className="mb-4 text-[clamp(0.9rem,1.2vw,1.2rem)] font-semibold">
-          {survey.question} <span className="font-normal text-muted">(% of respondents)</span>
-        </figcaption>
-        <ul className="space-y-2.5" aria-hidden>
-          {data.map((d) => {
-            const hl = d.label === survey.highlight;
-            return (
-              <li key={d.label} className="group grid grid-cols-[minmax(10rem,19rem)_1fr] items-center gap-3" title={`${d.label}: ${d.pct}%`}>
-                <span className={`text-right text-[clamp(0.85rem,1.15vw,1.15rem)] ${hl ? "font-bold" : "text-muted"}`}>{d.label}</span>
-                <span className="flex items-center gap-2">
-                  <span
-                    className={`h-[clamp(1.1rem,2.2vh,1.6rem)] rounded-r-[4px] transition-[filter] group-hover:brightness-90 ${hl ? "bg-accent" : "bg-[#c9c2b8]"}`}
-                    style={{ width: `${(d.pct / max) * 85}%`, minWidth: d.pct > 0 ? 4 : 0 }}
-                  />
-                  <span className={`text-[clamp(0.85rem,1.15vw,1.15rem)] tabular-nums ${hl ? "font-bold" : "text-muted"}`}>
-                    {empty ? "–" : `${d.pct}%`}
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-        <table className="sr-only">
-          <caption>{survey.question}</caption>
-          <tbody>
-            {data.map((d) => (
-              <tr key={d.label}>
-                <th scope="row">{d.label}</th>
-                <td>{d.pct}%</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        {survey.placeholder && (
-          <p className="mt-4 rounded-lg border-2 border-dashed border-warn bg-warn-soft px-3 py-2 text-sm font-semibold text-warn">
-            Placeholder: no survey data yet. Put the real results in src/data/survey.json.
+        {survey.retells.pct !== null && (
+          <p className="mt-3 text-[clamp(1.2rem,2vw,2rem)] leading-snug text-muted">
+            <span className="font-bold text-ink">{survey.retells.pct}%</span> explained it to three or more people, or
+            never got it sorted.
           </p>
         )}
-      </figure>
+      </div>
+      <Bars
+        caption={survey.question}
+        unit="% of respondents"
+        rows={data.map((d) => ({ label: d.label, pct: d.pct, shown: `${d.pct}%` }))}
+      />
     </div>
+  );
+}
+
+/** "Ask the room": judges scan, tap one answer, and watch the chart fill. */
+function RoomPollSlide() {
+  const { data } = usePoll<{ total: number; results: { label: string; count: number }[] }>("/api/poll", 1000);
+  const [origin, setOrigin] = useState("");
+  useEffect(() => {
+    const id = setTimeout(() => setOrigin(window.location.origin), 0);
+    return () => clearTimeout(id);
+  }, []);
+  const total = data?.total ?? 0;
+  const rows = (data?.results ?? survey.results.map((r) => ({ label: r.label, count: 0 }))).map((r) => {
+    const pct = total ? Math.round((r.count / total) * 100) : 0;
+    return { label: r.label, pct, shown: total ? `${pct}%` : "–" };
+  });
+  const office = rows.find((r) => r.label === survey.highlight);
+  return (
+    <div className="grid items-center gap-[4vw] lg:grid-cols-[1fr_1.3fr]">
+      <div>
+        <p className="text-[clamp(0.9rem,1.2vw,1.2rem)] font-semibold uppercase tracking-wide text-accent">Ask the room</p>
+        <H>The last time you were struggling, who did you tell first?</H>
+        <div className="mt-6 flex items-center gap-5">
+          {origin && <QrCode value={`${origin}/poll`} label="QR code for the live poll" size={150} />}
+          <div className="text-[clamp(1rem,1.5vw,1.5rem)] leading-snug text-muted">
+            Scan and tap one answer.
+            <br />
+            Anonymous, 5 seconds.
+            <p className="mt-3 text-[clamp(1.6rem,3vw,3rem)] font-bold tabular-nums text-ink" aria-live="polite">
+              {total} {total === 1 ? "answer" : "answers"}
+            </p>
+          </div>
+        </div>
+        {total >= 3 && office && (
+          <p className="animate-arrive mt-5 text-[clamp(1.2rem,2vw,2rem)] leading-snug">
+            <span className="font-bold text-accent">{office.pct}%</span> of this room went to a support office first.
+          </p>
+        )}
+      </div>
+      <Bars caption="Live answers from this room" unit="% of answers" rows={rows} />
+    </div>
+  );
+}
+
+function Bars({ caption, unit, rows }: { caption: string; unit: string; rows: { label: string; pct: number; shown: string }[] }) {
+  const max = Math.max(1, ...rows.map((d) => d.pct));
+  return (
+    <figure>
+      <figcaption className="mb-4 text-[clamp(0.9rem,1.2vw,1.2rem)] font-semibold">
+        {caption} <span className="font-normal text-muted">({unit})</span>
+      </figcaption>
+      <ul className="space-y-2.5" aria-hidden>
+        {rows.map((d) => {
+          const hl = d.label === survey.highlight;
+          return (
+            <li key={d.label} className="group grid grid-cols-[minmax(10rem,19rem)_1fr] items-center gap-3" title={`${d.label}: ${d.shown}`}>
+              <span className={`text-right text-[clamp(0.85rem,1.15vw,1.15rem)] ${hl ? "font-bold" : "text-muted"}`}>{d.label}</span>
+              <span className="flex items-center gap-2">
+                <span
+                  className={`h-[clamp(1.1rem,2.2vh,1.6rem)] rounded-r-[4px] transition-[width,filter] duration-500 group-hover:brightness-90 ${hl ? "bg-accent" : "bg-[#c9c2b8]"}`}
+                  style={{ width: `${(d.pct / max) * 85}%`, minWidth: d.pct > 0 ? 4 : 0 }}
+                />
+                <span className={`text-[clamp(0.85rem,1.15vw,1.15rem)] tabular-nums ${hl ? "font-bold" : "text-muted"}`}>{d.shown}</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <table className="sr-only">
+        <caption>{caption}</caption>
+        <tbody>
+          {rows.map((d) => (
+            <tr key={d.label}>
+              <th scope="row">{d.label}</th>
+              <td>{d.shown}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </figure>
   );
 }
 
@@ -183,6 +229,9 @@ function DemoSlide() {
       <div className="mt-[5vh] flex flex-wrap justify-center gap-4 text-lg">
         <Link href="/staff" target="_blank" className="rounded-xl bg-accent px-6 py-3 font-semibold text-white">
           Open staff screen
+        </Link>
+        <Link href="/relay" target="_blank" className="rounded-xl bg-ink px-6 py-3 font-semibold text-white">
+          Open the Relay
         </Link>
         <Link href="/friend" target="_blank" className="rounded-xl border border-line bg-card px-6 py-3 font-semibold">
           Open friend screen
@@ -253,7 +302,7 @@ function ImpactSlide() {
       <p className="mt-[4vh] rounded-2xl bg-accent-soft px-6 py-4 text-[clamp(1rem,1.4vw,1.45rem)] leading-snug">
         <span className="font-bold text-accent">Why now:</span> the Supreme Court's 2025 Sukdeb Saha guidelines require
         written referral protocols, and staff training on referral at least twice a year.{" "}
-        <span className="font-semibold">Baton is that protocol as a 20-second tool.</span>
+        <span className="font-semibold">Baton is that protocol as a 20-second tool, and its 3-minute drill is the training.</span>
       </p>
     </div>
   );

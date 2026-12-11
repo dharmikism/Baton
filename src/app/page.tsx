@@ -32,11 +32,13 @@ const DOORS = [
 ];
 
 const SCREENS = [
+  { href: "/relay", title: "The Relay", note: "Dark stage view: the baton travels live, offices unlock only when the student approves." },
   { href: "/stage", title: "Stage view", note: "All three screens live on one projector. Start here if mirroring fails." },
   { href: "/inbox/demo", title: "Phone inbox", note: "Second phone. Buzzes when the link arrives." },
   { href: "/office/demo", title: "Office view", note: "Three offices, three different briefs." },
   { href: "/impact", title: "Impact dashboard", note: "Pilot metrics, live. Small counts hidden." },
-  { href: "/pitch", title: "Pitch slides", note: "Six slides, arrow keys. Works offline." },
+  { href: "/train", title: "Staff training drill", note: "Five real situations in 3 minutes: the twice-a-year referral training." },
+  { href: "/pitch", title: "Pitch slides", note: "Six slides, arrow keys. Slide 1 asks the room live." },
 ];
 
 export default function Home() {

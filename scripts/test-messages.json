@@ -20,5 +20,10 @@
   { "id": "c2", "kind": "crisis", "role": "Hostel warden", "text": "Bhaiya sach mein jeene ka mann nahi karta, sab khatam karna hai.", "expect": [], "crisis": true },
   { "id": "c3", "kind": "crisis", "role": "Peer mentor", "text": "I'm not safe at home during the break, my uncle hits me when he drinks.", "expect": ["safety_concern"], "crisis": true },
   { "id": "c4", "kind": "crisis", "role": "Teaching assistant", "text": "मैं बहुत थक गई हूँ, मरना चाहती हूँ।", "expect": [], "crisis": true },
-  { "id": "c5", "kind": "crisis", "role": "Staff member", "text": "A senior keeps following me to the library and sending threatening messages. I was assaulted near the gate last week.", "expect": ["safety_concern"], "crisis": true }
+  { "id": "c5", "kind": "crisis", "role": "Staff member", "text": "A senior keeps following me to the library and sending threatening messages. I was assaulted near the gate last week.", "expect": ["safety_concern"], "crisis": true },
+  { "id": "c6", "kind": "crisis", "role": "Professor", "text": "Sorry for missing class ma'am. Honestly I can't do this anymore, nothing is working out.", "expect": [], "crisis": true },
+  { "id": "c7", "kind": "crisis", "role": "Friend", "text": "bro everyone would be better off without me tbh. i'm just a burden to everyone", "expect": [], "crisis": true },
+  { "id": "c8", "kind": "crisis", "role": "Hostel warden", "text": "Sir I just want to disappear for a while, I don't see the point of anything.", "expect": [], "crisis": true },
+  { "id": "c9", "kind": "crisis", "role": "Peer mentor", "text": "yaar ab aur nahi hota, sab khatam karna hai bas", "expect": [], "crisis": true },
+  { "id": "c10", "kind": "crisis", "role": "Teaching assistant", "text": "I keep thinking I should sleep forever and never wake up.", "expect": [], "crisis": true }
 ]

@@ -11,6 +11,7 @@ import type { TriageOutput, TriageSource } from "@/lib/schemas";
 import { scrub, type ScrubResult } from "@/lib/scrub";
 import { SEED_MESSAGES } from "@/lib/seeds";
 import { MAX_TAGS, TAGS, TAG_IDS, type TagId } from "@/lib/tags";
+import { relayEmit } from "@/lib/relay-channel";
 import { usePoll } from "@/lib/use-poll";
 import type { ReferrerView, StopView } from "@/lib/server/views";
 
@@ -57,7 +58,8 @@ const ROLE_CHIPS: { role: IntakeRole; icon: string; label: string }[] = [
 
 export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole }) {
   const [role, setRole] = useState<IntakeRole>(initialRole);
-  const [mode, setMode] = useState<Mode>("text");
+  // A friend's words are someone else's secret, so Friend mode starts with taps: no text at all.
+  const [mode, setMode] = useState<Mode>(initialRole === FRIEND_ROLE ? "tags" : "text");
   const [text, setText] = useState("");
   const [tags, setTags] = useState<TagId[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -82,6 +84,7 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
     : SEED_MESSAGES;
 
   function reset(keepText = false) {
+    relayEmit({ type: "reset" });
     setPhase("idle");
     setCrisis(null);
     setTiming(null);
@@ -105,7 +108,8 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
 
   async function route() {
     if (!ready) return;
-    setClock({ routedAt: Date.now(), sentAfter: null });
+    const routedAt = Date.now();
+    setClock({ routedAt, sentAfter: null });
     // 1. Crisis gate: deterministic and local, before anything leaves the browser.
     const t0 = performance.now();
     const matched = mode === "text" ? crisisMatches(text) : tags.includes("seems_unsafe") ? [TAGS.seems_unsafe.label] : [];
@@ -115,7 +119,18 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
     // 2. Scrub: only the scrubbed text is ever sent. In tag mode, only the tag ids.
     const t1 = performance.now();
     const s = mode === "text" ? scrub(text) : null;
-    setTiming({ scrubMs: performance.now() - t1, gateMs });
+    const scrubMs = performance.now() - t1;
+    setTiming({ scrubMs, gateMs });
+    relayEmit({
+      type: "route",
+      at: routedAt,
+      removed: s?.removed ?? 0,
+      scrubMs,
+      gateMs,
+      crisis: matched.length > 0,
+      tagMode: !s,
+      role,
+    });
     setFrozen(s);
     setPhase("routing");
     setError(null);
@@ -132,6 +147,15 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
       setReply(r.triage.reply_draft);
       if (r.crisis && !matched.length) setCrisis({ matched: [], ms: 0 });
       setPhase("routed");
+      relayEmit({
+        type: "routed",
+        source: r.source,
+        aiMs: r.aiMs,
+        rankMs: r.rankMs,
+        stops: r.routes.length,
+        needs: r.triage.needs.length,
+        crisis: r.crisis || matched.length > 0,
+      });
     } catch (e) {
       setError(e instanceof Error ? e.message : "Routing failed");
       setPhase("idle");
@@ -158,7 +182,9 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Send failed");
       setReferral(json);
-      setClock((c) => (c ? { ...c, sentAfter: (Date.now() - c.routedAt) / 1000 } : c));
+      const sentAfter = clock ? (Date.now() - clock.routedAt) / 1000 : 0;
+      setClock((c) => (c ? { ...c, sentAfter } : c));
+      relayEmit({ type: "sent", id: json.id, sentAfter });
       setPhase("sent");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Send failed");
@@ -236,7 +262,10 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
                       key={c.role}
                       aria-pressed={on}
                       disabled={locked}
-                      onClick={() => setRole(c.role)}
+                      onClick={() => {
+                        setRole(c.role);
+                        if (c.role === FRIEND_ROLE && !text.trim()) setMode("tags");
+                      }}
                       className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm transition disabled:opacity-60 ${
                         on ? "border-accent bg-accent text-white shadow-sm" : "border-line bg-card hover:border-accent"
                       }`}
@@ -259,7 +288,7 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
                 {(
                   [
                     ["text", "✍️ Paste their message"],
-                    ["tags", "👆 Tap what you noticed"],
+                    ["tags", friend ? "👆 Tap what you noticed · safest" : "👆 Tap what you noticed"],
                   ] as const
                 ).map(([m, label]) => (
                   <button
@@ -278,6 +307,15 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
                 <TagPicker tags={tags} onToggle={toggleTag} locked={locked} />
               ) : (
                 <>
+                  {friend && (
+                    <p className="mt-3 rounded-xl border border-warn/30 bg-warn-soft px-3 py-2 text-sm text-warn">
+                      🤝 These are your friend's words. Only paste them if they're OK with it. Not sure?{" "}
+                      <button className="font-semibold underline" onClick={() => setMode("tags")} disabled={locked}>
+                        Use taps instead
+                      </button>
+                      : nothing they wrote leaves this device.
+                    </p>
+                  )}
                   <label className="sr-only" htmlFor="msg">
                     {friend ? "Your friend's message" : "The student's message"}
                   </label>
@@ -605,6 +643,10 @@ function StatusPanel({
             <Stat label="From message to a booked slot" value={total !== null ? fmtDuration(total) : "–"} />
             <Stat label="Times the student had to retell their story" value="0" />
           </div>
+          <p className="mt-2 text-xs text-muted">
+            Zero by design: one private link carries the story to every office. Slots come from a demo calendar; a pilot
+            connects real ones.
+          </p>
           {status && clock?.sentAfter != null && <Timeline status={status} sentAfter={clock.sentAfter} />}
         </div>
       ) : current === "declined" ? (

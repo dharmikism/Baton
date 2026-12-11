@@ -42,14 +42,21 @@ Why now: the Supreme Court's 2025 Sukdeb Saha guidelines require written referra
 
 The common thread in the winners: one-sentence problem, a live demo that proves behaviour, honest limits, and a visible impact number. The `/impact` page and the "See it live" link on the pitch's Impact slide cover the last of these.
 
-**Friendlier UI (latest pass):** the home page opens with three doors ("A student told me something", "My friend is going through something", "I'm the one who needs help"). The intake has numbered steps, role chips with icons, a "What happens next" panel, and plainer words ("Find the right help", "3 places that can help"). The student page opens with a greeting and three reassurance chips.
+**After a strict self-review (11 Dec 2026):**
+- The crisis gate missed 5 of 6 indirect phrasings ("I can't do this anymore", "I just want to disappear"…). It now covers indirect warning signs in English, Hinglish and Devanagari; 5 such cases were added to the test set (`npm run eval`: 25/25, no false alarms on the 15 non-crisis messages).
+- Friend mode starts in tag mode and asks before a friend pastes someone else's words.
+- Slide 1 asks the room live (`/poll`) instead of showing "[N]" while there's no survey data.
+- `/train`: a 3-minute referral drill, so "Baton is the protocol" also covers "and the training".
+- The Connected card says retells are zero by design and slots come from a demo calendar.
+
+**Friendlier UI (earlier pass):** the home page opens with three doors ("A student told me something", "My friend is going through something", "I'm the one who needs help"). The intake has numbered steps, role chips with icons, a "What happens next" panel, and plainer words ("Find the right help", "3 places that can help"). The student page opens with a greeting and three reassurance chips.
 
 **UI for the judges:** a live pipeline tracker on the staff screen (each step lights up with its real timing, inside a visible "never leaves this browser" boundary), an animated redaction sweep, a Sent → Opened → Connected timeline, and `/stage`, which shows all three screens at once.
 
 **Not yet done (needs a person, not code):**
 - [ ] Real survey results in `src/data/survey.json` (question 1 for the chart, question 3 for `retells.pct`), then set `"placeholder": false`. Slide 1 is marked placeholder until then.
 - [ ] Real campus data: the emergency number in `src/lib/crisis.ts`, services and deadlines in `src/data/`, and which services have reporting duties.
-- [ ] Test the live AI path with an API key. So far only the demo cache and the keyword fallback have been exercised.
+- [ ] Test the live AI path with an API key, including about 10 messages nobody has seen, typed the way a judge would. So far only the demo cache and the keyword fallback have been exercised.
 - [ ] Try `start-phone.bat` on the venue-like network, including scanning a QR pass from a phone.
 - [ ] Before the pitch, load the simulated term on `/impact` (it is clearly labelled as simulated), or explain that it fills with real data in a pilot.
 - [x] Backup video: `npm run record-demo` records it automatically from `/stage` (saved to `demo-video/`, kept out of git). Re-record after any UI change.
@@ -61,6 +68,9 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 | --- | --- | --- |
 | `/stage` | Projector | All three screens live in device frames; the fallback for failed mirroring |
 | `/staff` | Professor, on the projector | Paste or tap, scrub diff, routes, reply, live status, message-to-booked-slot clock |
+| `/relay` | Projector | **The Relay**: dark full-screen view of one referral as a baton moving down a line. Laptop steps arrive instantly over a same-browser channel (no server, works offline); phone and office steps come from `/api/relay`, which returns only counts, timings, office names and field labels. Offices stay locked until the student approves, then light up in their shield colours |
+| `/poll` | Audience phones | "Ask the room": one anonymous tap on who they told first. Slide 1 fills live while the survey is still a placeholder |
+| `/train` | Staff | Referral drill: five real situations, one decision each, with the reason. The twice-a-year training from the Sukdeb Saha guidelines |
 | `/friend` | A worried friend | Same intake: words to say instead of a staff reply, and a link to pass on. Not a report |
 | `/inbox/demo` | Demo phone | Stands in for the SMS carrying the link; vibrates and chimes |
 | `/r/[token]` | Student | Route strip, shields, deadlines, toggles, redaction preview, Approve & book, QR passes, English / हिन्दी |

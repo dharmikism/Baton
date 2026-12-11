@@ -31,6 +31,9 @@ export default function StagePage() {
           <button onClick={reset} disabled={busy} className="rounded-lg border border-line bg-card px-3 py-1 hover:bg-paper">
             {busy ? "Resetting…" : "Reset"}
           </button>
+          <Link href="/relay" target="_blank" className="rounded-lg bg-ink px-3 py-1 font-semibold text-white hover:opacity-90">
+            Relay view
+          </Link>
           <Link href="/pitch" className="rounded-lg border border-line bg-card px-3 py-1 hover:bg-paper">
             Slides
           </Link>

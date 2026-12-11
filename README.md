@@ -29,6 +29,9 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 | `/staff` | Professor (projector) | Paste a message **or tap up to 3 observations (tag mode, no text sent)**, see the scrub diff, route, edit the reply, send, watch status flip to Connected, with a live stopwatch from message to booked slot and the retell count |
 | `/inbox/demo` | Phone | Buzzes when the link arrives. Tap "turn on the buzz" once first |
 | `/r/[token]` | Student | Route strip, shields, deadlines, Relay reroutes, per-office toggles, redaction preview, Approve & book, then a QR pass per office. English / हिन्दी switch (or add `?lang=hi`) |
+| `/relay` | Projector | The Relay: a dark stage view where the baton travels live from the professor to the student to each office. Open it in a tab of the same browser as `/staff` or `/stage` |
+| `/poll` | Audience phones | Anonymous one-tap poll; pitch slide 1 shows the room's answers live until real survey data is added |
+| `/train` | Staff | 3-minute referral drill: five situations, one decision each, with the reason |
 | `/friend` | A worried friend | Same intake in Friend mode: words to say instead of a staff reply, a link to pass on with a share button, and the same live status. It is not a report: nothing reaches an office unless the student approves |
 | `/self` | Student | Self-referral: the student writes their own note, same scrub, gate and consent screen. The home page shows a poster QR for it |
 | `/pass/[token]` | Office | Opened by scanning the student's QR pass: the approved brief for that office only, plus "check in" |
