@@ -36,20 +36,18 @@ interface RelayReferral {
 type RouteEv = Extract<RelayEvent, { type: "route" }>;
 type RoutedEv = Extract<RelayEvent, { type: "routed" }>;
 
-// Geometry, in the 1600 × 640 drawing's own units.
-const W = 1600;
-const H = 640;
-const Y = 300;
-const XS = [90, 235, 380, 545, 710, 880, 1040];
-const OFFICE_X = 1190;
-const officeYs = (n: number) => (n <= 1 ? [Y] : n === 2 ? [190, 410] : [110, 300, 490]);
+const GROUPS = [
+  { title: "In the browser", from: 0, to: 3 },
+  { title: "Routing service", from: 3, to: 5 },
+  { title: "Student’s phone", from: 5, to: 7 },
+];
 
 const STATIONS = [
   { title: "Disclosure", zone: "Trusted person" },
   { title: "Names removed", zone: "This browser" },
   { title: "Crisis check", zone: "This browser" },
-  { title: "AI labels needs", zone: "Server" },
-  { title: "Code ranks routes", zone: "Server" },
+  { title: "Identify needs", zone: "Server" },
+  { title: "Rank routes", zone: "Server" },
   { title: "Student's phone", zone: "Private link" },
   { title: "Student decides", zone: "Consent" },
 ];
@@ -66,7 +64,6 @@ const SHIELD_LABEL: Record<Shield, string> = {
 };
 
 const ms = (v: number) => (v < 1 ? "<1 ms" : `${Math.round(v)} ms`);
-const pct = (v: number, of: number) => `${(v / of) * 100}%`;
 
 export default function RelayPage() {
   const [route, setRoute] = useState<RouteEv | null>(null);
@@ -93,11 +90,11 @@ export default function RelayPage() {
   // A referral in progress on this laptop has nothing on the server yet. Otherwise follow
   // the one it sent, or, opened on another screen, the latest one.
   const pollUrl = route && !sent ? null : `/api/relay${sent ? `?id=${sent.id}` : ""}`;
-  const { data } = usePoll<{ referral: RelayReferral | null }>(pollUrl, 1000);
-  const server = pollUrl ? (data?.referral ?? null) : null;
+  const { data, error } = usePoll<{ referral: RelayReferral | null }>(pollUrl, 1000);
+  const referral = data?.referral;
+  const server = pollUrl && referral && (!sent || sent.id === referral.id) ? referral : null;
 
   const status = server?.status ?? (sent ? "sent" : null);
-  const live = !!route; // pre-send steps seen live, with real timings
   const crisis = !!(route?.crisis || routed?.crisis);
 
   // How far the baton has travelled, and which station is working right now.
@@ -120,13 +117,12 @@ export default function RelayPage() {
     done = 6;
     active = -1;
   }
-  if (!route && !server) active = 0;
+  if (crisis && !routed && !status) {
+    done = 1;
+    active = 2;
+  }
 
-  const batonAt = active >= 0 ? Math.min(active, 6) : 6;
-  const stops = routed?.stops ?? server?.stops ?? 3;
   const offices = status === "connected" ? (server?.offices ?? []) : [];
-  const branches = offices.length ? offices.length : Math.max(1, stops);
-  const ys = officeYs(branches);
 
   const startAt = route?.at ?? (server ? Date.parse(server.createdAt) : null);
   const sentAfter = sent?.sentAfter ?? 0;
@@ -144,7 +140,9 @@ export default function RelayPage() {
     routed
       ? routed.source === "tags"
         ? "From taps · no AI"
-        : `${routed.needs} need${routed.needs === 1 ? "" : "s"} · ${sourceName(routed.source)}`
+        : routed.source === "memory"
+          ? `Verified memory · AI skipped · ${ms(routed.aiMs)}`
+          : `${routed.needs} need${routed.needs === 1 ? "" : "s"} · ${sourceName(routed.source)}`
       : route
         ? "Labelling…"
         : server
@@ -165,226 +163,72 @@ export default function RelayPage() {
     status === "connected" ? "Approved" : status === "declined" ? "Not now" : status === "opened" ? "Choosing…" : null,
   ];
 
+  const stage = status === "connected" ? "Handoff complete" : status === "declined" ? "Sharing declined"
+    : status === "opened" ? "Reviewing permissions" : status === "sent" ? "Link delivered"
+    : crisis ? "Crisis check" : routed ? "Route ready" : route ? "Finding support" : "On standby";
+  const position = Math.max(0, active >= 0 ? active : done);
+
   return (
-    <div className="relay-bg flex min-h-screen flex-col text-[#e7efe9]">
-      <header className="flex items-center justify-between gap-4 px-8 pt-6">
-        <div className="flex items-center gap-3">
-          <BatonMark size={28} />
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#5eead4]">The Relay</p>
-            <p className="text-sm text-[#9fb3ab]">One disclosure, passed hand to hand. Each hand sees only its part.</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-3">
-          {status === "connected" && (
-            <span className="animate-pop rounded-full bg-[#34d399] px-4 py-1.5 text-sm font-bold text-[#04130e] shadow-[0_0_30px_#34d39988]">
-              ✓ Connected
-            </span>
-          )}
-          {startAt !== null && <Stopwatch start={startAt} frozen={frozen} />}
+    <main className="relay-board">
+      <header className="relay-nav">
+        <div className="relay-brand"><Link href="/" aria-label="Baton home"><BatonMark size={34} />Baton</Link><span>Relay demo</span></div>
+        <div className="relay-actions">
+          <button onClick={() => document.fullscreenElement ? void document.exitFullscreen().catch(() => {}) : void document.documentElement.requestFullscreen?.().catch(() => {})}>Full screen</button>
+          <Link href="/staff" target="_blank">Open staff screen <span aria-hidden>↗</span></Link>
         </div>
       </header>
 
-      <p
-        key={caption}
-        className="relay-fade mx-auto mt-6 max-w-5xl px-8 text-center text-[clamp(1.4rem,2.6vw,2.6rem)] font-semibold leading-tight tracking-tight"
-        aria-live="polite"
-      >
-        {caption}
-      </p>
+      <div className="relay-shell">
+        <section className="relay-hero">
+          <div className="relay-hero-art" aria-hidden="true"><div className="lanes">{Array.from({ length: 7 }, (_, i) => <i key={i} style={{ inset: i * 13 }} />)}</div></div>
+          <div className="relative">
+            <span className="relay-kicker">Live referral demo</span>
+            <h1>The Relay<span>.</span></h1>
+            <p aria-live="polite">{caption}</p>
+          </div>
+          <div className="relay-readout"><span className="relay-kicker">Current state</span><strong>{stage}</strong>
+            {startAt !== null && <Stopwatch start={startAt} frozen={frozen} />}
+          </div>
+        </section>
 
-      <div className="relative mx-auto mt-4 w-full max-w-[1500px] flex-1 px-6">
-        <div className="relative w-full" style={{ aspectRatio: `${W} / ${H}` }}>
-          <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full" aria-hidden>
-            <defs>
-              <filter id="glow" filterUnits="userSpaceOnUse" x={0} y={0} width={W} height={H}>
-                <feGaussianBlur stdDeviation="6" result="b" />
-                <feMerge>
-                  <feMergeNode in="b" />
-                  <feMergeNode in="SourceGraphic" />
-                </feMerge>
-              </filter>
-              <linearGradient id="trail" x1="0" x2="1">
-                <stop offset="0" stopColor="#5eead4" stopOpacity="0.2" />
-                <stop offset="1" stopColor="#34d399" />
-              </linearGradient>
-            </defs>
-
-            {/* Zones: where each part of the journey happens. */}
-            <Zone x={XS[0] - 55} w={XS[2] - XS[0] + 110} label="Never leaves this browser" color="#5eead4" dashed />
-            <Zone x={XS[3] - 60} w={XS[4] - XS[3] + 120} label="Server · labels only" color="#9fb3ab" />
-            <Zone x={XS[5] - 60} w={XS[6] - XS[5] + 120} label="The student's own phone" color="#fcd34d" />
-
-            {/* Track, then the lit part of it. */}
-            <rect x={XS[0]} y={Y - 3} width={XS[6] - XS[0]} height={6} rx={3} fill="#1d2b27" />
-            <rect
-              x={XS[0]}
-              y={Y - 3}
-              height={6}
-              rx={3}
-              fill="url(#trail)"
-              filter="url(#glow)"
-              style={{ width: Math.max(0, (XS[Math.max(0, batonAt)] ?? XS[0]) - XS[0]), transition: "width 900ms cubic-bezier(.6,0,.2,1)" }}
-            />
-
-            {/* Branches to the offices: dashed and locked until the student approves. */}
-            {ys.map((y, n) => {
-              const d = `M${XS[6]},${Y} C${XS[6] + 90},${Y} ${OFFICE_X - 90},${y} ${OFFICE_X},${y}`;
-              const lit = n < offices.length;
-              return (
-                <g key={`${branches}-${n}`}>
-                  <path d={d} fill="none" stroke={status === "declined" ? "#3a2a2a" : "#1d2b27"} strokeWidth={5} strokeDasharray="2 10" strokeLinecap="round" />
-                  {lit && (
-                    <path
-                      d={d}
-                      fill="none"
-                      stroke={SHIELD_COLOR[offices[n].shield]}
-                      strokeWidth={5}
-                      strokeLinecap="round"
-                      pathLength={1}
-                      filter="url(#glow)"
-                      className="relay-draw"
-                      style={{ animationDelay: `${n * 280}ms` }}
-                    />
-                  )}
-                  <circle
-                    cx={OFFICE_X}
-                    cy={y}
-                    r={12}
-                    fill={lit ? SHIELD_COLOR[offices[n].shield] : "#0b1714"}
-                    stroke={lit ? SHIELD_COLOR[offices[n].shield] : "#2a3a36"}
-                    strokeWidth={3}
-                    filter={lit ? "url(#glow)" : undefined}
-                    className={lit ? "relay-light" : ""}
-                    style={{ animationDelay: `${n * 280 + 500}ms` }}
-                  />
-                </g>
-              );
-            })}
-
-            {/* Stations. */}
-            {XS.map((x, n) => {
-              const isDone = n <= done;
-              const isActive = n === active;
-              const red = crisis && n === 2;
-              const color = red ? "#f87171" : "#34d399";
-              return (
-                <g key={n}>
-                  {isActive && <circle cx={x} cy={Y} r={14} fill="none" stroke={color} strokeWidth={2} className="relay-pulse" />}
-                  <circle
-                    cx={x}
-                    cy={Y}
-                    r={isDone || isActive ? 13 : 10}
-                    fill={isDone ? color : "#0b1714"}
-                    stroke={isDone || isActive ? color : "#2a3a36"}
-                    strokeWidth={3}
-                    filter={isDone ? "url(#glow)" : undefined}
-                    style={{ transition: "all 400ms ease" }}
-                  />
-                </g>
-              );
-            })}
-
-            {/* The baton. */}
-            <g
-              style={{
-                transform: `translate(${XS[batonAt]}px, ${Y}px)`,
-                transition: "transform 900ms cubic-bezier(.6,0,.2,1)",
-                opacity: status === "connected" || status === "declined" ? 0 : 1,
-              }}
-            >
-              <rect x={-22} y={-7} width={44} height={14} rx={7} fill="#fef3c7" filter="url(#glow)" transform="rotate(-30)" />
-            </g>
-          </svg>
-
-          {/* Station labels. */}
-          {STATIONS.map((s, n) => (
-            <div
-              key={s.title}
-              className="absolute w-[9.5%] -translate-x-1/2 text-center"
-              style={{ left: pct(XS[n], W), top: pct(Y + 34, H) }}
-            >
-              <p className={`text-[clamp(0.7rem,1vw,1rem)] font-semibold leading-tight ${n <= done || n === active ? "" : "text-[#5b6f68]"}`}>
-                {s.title}
-              </p>
-              <p className="mt-0.5 text-[clamp(0.55rem,0.7vw,0.72rem)] uppercase tracking-wider text-[#5b6f68]">
-                {n === 0 ? (route?.role ?? server?.role ?? s.zone) : s.zone}
-              </p>
-              {detail[n] && (
-                <div
-                  className={`mt-1 font-mono text-[clamp(0.6rem,0.8vw,0.82rem)] leading-snug ${crisis && n === 2 ? "text-[#fca5a5]" : "text-[#5eead4]"}`}
-                >
-                  {detail[n]!.split(" · ").map((part) => (
-                    <p key={part}>{part}</p>
-                  ))}
-                </div>
-              )}
-            </div>
-          ))}
-
-          {/* Office cards. */}
-          {ys.map((y, n) => {
-            const o = offices[n];
-            return (
-              <div
-                key={`${branches}-card-${n}`}
-                className={`absolute -translate-y-1/2 rounded-2xl border px-4 py-3 ${o ? "relay-card border-white/10 bg-white/[0.06] backdrop-blur" : "border-dashed border-white/10 bg-transparent"}`}
-                style={{ left: pct(OFFICE_X + 30, W), width: pct(W - OFFICE_X - 40, W), top: pct(y, H), animationDelay: `${n * 280 + 600}ms` }}
-              >
-                {o ? (
-                  <>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-[clamp(0.8rem,1.1vw,1.1rem)] font-bold">{o.office}</p>
-                      <span
-                        className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[#04130e]"
-                        style={{ background: SHIELD_COLOR[o.shield] }}
-                      >
-                        {SHIELD_LABEL[o.shield]}
-                      </span>
-                    </div>
-                    <p className="truncate text-xs text-[#9fb3ab]">
-                      {o.service}
-                      {o.checkedIn ? " · ✓ checked in" : ""}
-                    </p>
-                    <div className="mt-2 flex flex-wrap gap-1">
-                      {o.fields.map((f) => (
-                        <span key={f} className="rounded-md bg-white/10 px-1.5 py-0.5 text-[11px]">
-                          {f}
-                        </span>
-                      ))}
-                      <span className="rounded-md px-1.5 py-0.5 text-[11px] text-[#5b6f68] line-through">Health & family</span>
-                      <span className="rounded-md px-1.5 py-0.5 text-[11px] text-[#5b6f68] line-through">Other offices</span>
-                    </div>
-                  </>
-                ) : (
-                  <p className="text-[clamp(0.75rem,1vw,1rem)] text-[#5b6f68]">
-                    {status === "declined" ? "Nothing shared" : "🔒 Locked until the student approves"}
-                  </p>
-                )}
-              </div>
-            );
-          })}
-        </div>
+        <section className="relay-section" aria-labelledby="journey">
+          <div className="relay-section-head"><h2 id="journey">Handoff track</h2><span>{Math.max(0, done + 1)} / {STATIONS.length} steps complete</span></div>
+          <div className="relay-rail" aria-hidden="true"><div style={{width: `${position / 6 * 100}%`}} /><i style={{left: `${position / 6 * 100}%`}} /></div>
+          <div className="relay-groups">
+            {GROUPS.map(group => (
+              <section key={group.title} className="relay-group">
+                <h3>{group.title}</h3>
+                <ol start={group.from + 1}>
+                  {STATIONS.slice(group.from, group.to).map((station, offset) => {
+                    const i = group.from + offset;
+                    const state = active === i ? "active" : i <= done ? "done" : "waiting";
+                    return <li key={station.title} data-state={state} aria-current={state === "active" ? "step" : undefined}>
+                      <span className="relay-node" aria-hidden>{state === "done" ? "✓" : i + 1}</span>
+                      <div><strong>{station.title}</strong><span className="sr-only">, {state}</span>
+                        <p>{detail[i] ?? (i === 0 ? route?.role ?? server?.role ?? station.zone : station.zone)}</p>
+                      </div>
+                    </li>;
+                  })}
+                </ol>
+              </section>
+            ))}
+          </div>
+        </section>
+        <section className="relay-section" aria-labelledby="offices">
+          <div className="relay-section-head"><h2 id="offices">Office briefs</h2><span>{offices.length} shared</span></div>
+          {offices.length ? <div className="brief-grid">{offices.map(o => <article className="relay-brief" key={o.office + o.service}>
+            <span className="brief-shield" style={{ color: SHIELD_COLOR[o.shield] }}>{SHIELD_LABEL[o.shield]}</span>
+            <h3>{o.office}</h3><p>{o.service}{o.checkedIn ? " · Checked in" : ""}</p>
+            <ul aria-label="Approved fields">{o.fields.map(field => <li key={field}>{field}</li>)}</ul>
+          </article>)}</div> : <div className="brief-empty">
+            <span className="lock-icon" aria-hidden><i /></span>
+            <div><strong>{status === "declined" ? "Nothing shared" : status === "connected" ? "No office briefs" : "Offices are locked"}</strong>
+              <p>{status === "declined" ? "The student declined this handoff." : status === "connected" ? "There are no approved briefs to display." : "Each office receives its brief only after the student approves it."}</p></div>
+          </div>}
+        </section>
+        <footer className="relay-foot"><span>{pollUrl && error ? "Reconnecting to server…" : route ? "Live from this laptop" : server ? "Following the latest referral" : "Listening for a referral"}</span><span>Demo data · Only counts, timings and field labels appear here alongside office information.</span></footer>
       </div>
-
-      <footer className="flex flex-wrap items-center justify-between gap-3 px-8 pb-5 text-xs text-[#5b6f68]">
-        <span>
-          {live ? "Live from this laptop" : server ? "Following the latest referral" : "Waiting"} · counts, timings and field
-          names only. The message, the needs and the student's name never appear here. Demo data.
-        </span>
-        <span className="flex gap-2">
-          <button
-            className="rounded-lg border border-white/10 px-3 py-1.5 text-[#9fb3ab] hover:text-white"
-            onClick={() => document.documentElement.requestFullscreen?.().catch(() => {})}
-          >
-            Full screen
-          </button>
-          <Link href="/staff" target="_blank" className="rounded-lg border border-white/10 px-3 py-1.5 text-[#9fb3ab] hover:text-white">
-            Open staff screen
-          </Link>
-        </span>
-      </footer>
-    </div>
+    </main>
   );
 }
 
@@ -414,7 +258,7 @@ function captionFor({
 }
 
 function sourceName(source: string): string {
-  return source === "ai" ? "AI" : source === "demo_cache" ? "demo cache" : source === "tags" ? "taps" : "keyword rules";
+  return source === "ai" ? "AI" : source === "memory" ? "verified memory" : source === "demo_cache" ? "demo cache" : source === "tags" ? "taps" : "keyword rules";
 }
 
 function clock(s: number): string {
@@ -430,34 +274,5 @@ function Stopwatch({ start, frozen }: { start: number; frozen: number | null }) 
     return () => clearInterval(id);
   }, [start, frozen]);
   const s = frozen ?? elapsed;
-  return (
-    <div className={`rounded-xl px-4 py-2 text-right ${frozen !== null ? "bg-[#34d399] text-[#04130e]" : "bg-white/5"}`}>
-      <p className="font-mono text-3xl font-bold tabular-nums leading-none">{clock(s)}</p>
-      <p className={`mt-1 text-[10px] uppercase tracking-wider ${frozen !== null ? "text-[#04130e]/70" : "text-[#5b6f68]"}`}>
-        message → booked slot
-      </p>
-    </div>
-  );
-}
-
-function Zone({ x, w, label, color, dashed }: { x: number; w: number; label: string; color: string; dashed?: boolean }) {
-  return (
-    <g>
-      <rect
-        x={x}
-        y={Y - 95}
-        width={w}
-        height={260}
-        rx={22}
-        fill={color}
-        fillOpacity={0.035}
-        stroke={color}
-        strokeOpacity={0.35}
-        strokeDasharray={dashed ? "8 8" : undefined}
-      />
-      <text x={x + 18} y={Y - 68} fill={color} fillOpacity={0.8} fontSize={15} fontWeight={700} letterSpacing={2}>
-        {label.toUpperCase()}
-      </text>
-    </g>
-  );
+  return <p className="relay-clock"><b>{clock(s)}</b> elapsed</p>;
 }

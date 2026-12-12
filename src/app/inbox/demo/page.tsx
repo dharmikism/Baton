@@ -69,7 +69,7 @@ export default function InboxDemoPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-[#16302c] to-[#0d1b19] text-white">
+    <div className="relative min-h-screen overflow-hidden bg-track text-white">
       {banner && (
         <Link
           href={banner.link}

@@ -1,34 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { QrCode } from "@/components/QrCode";
 import { Pipeline } from "@/components/Pipeline";
 import { BatonMark, DemoLabel, btn } from "@/components/ui";
 
-/** The three ways in. Each one is somebody a struggling student might talk to. */
 const DOORS = [
-  {
-    href: "/staff",
-    icon: "🎓",
-    title: "A student told me something",
-    note: "For professors, TAs, wardens and mentors. Paste what they said and get the right offices plus a reply, in about 20 seconds.",
-    cta: "Help a student",
-  },
-  {
-    href: "/friend",
-    icon: "💛",
-    title: "My friend is going through something",
-    note: "Get words to say and a private link to pass on. It's not a report: nothing reaches an office unless your friend says yes.",
-    cta: "Help a friend",
-  },
-  {
-    href: "/self",
-    icon: "🌱",
-    title: "I'm the one who needs help",
-    note: "No login, no name needed. See which offices can help and choose exactly what each one sees.",
-    cta: "Find help for me",
-  },
+  { href: "/staff", role: "Staff & mentors", title: "Help a student", note: "Find the right campus offices and words to reply when a student confides in you." },
+  { href: "/friend", role: "Friends & peers", title: "Support a friend", note: "Work out what to say and give your friend a private link they can use when ready." },
+  { href: "/self", role: "For yourself", title: "Find help for me", note: "Explore your options without a login. You choose what each office gets to see." },
 ];
 
 const SCREENS = [
@@ -56,54 +38,48 @@ export default function Home() {
   }
 
   return (
-    <main className="relative w-full overflow-hidden">
-      <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] bg-gradient-to-b from-accent-soft to-transparent" />
-      <div className="mx-auto w-full max-w-5xl px-5 pb-14 pt-12">
-        <div className="flex items-center gap-3">
-          <BatonMark size={40} />
-          <span className="text-3xl font-bold tracking-tight">Baton</span>
+    <main className="landing">
+      <header className="landing-header">
+        <div className="landing-shell nav-inner">
+          <Link href="/" aria-label="Baton home" className="brand"><BatonMark size={38} />Baton</Link>
+          <nav aria-label="Main navigation">
+            <a href="#how">How it works</a>
+            <a href="#demo">Demo screens</a>
+          </nav>
         </div>
-        <h1 className="mt-6 max-w-3xl text-4xl font-bold leading-tight tracking-tight sm:text-5xl">
-          When a student is struggling, the first person they tell should be able to help.
-        </h1>
-        <p className="mt-4 max-w-2xl text-lg text-muted">
-          Students don't tell the right office. They tell whoever they trust: a professor, a warden, a friend.{" "}
-          <span className="font-medium text-accent">Baton turns each of them into a right front door.</span>
-        </p>
-
-        <section className="mt-10" aria-labelledby="doors">
-          <h2 id="doors" className="text-sm font-semibold uppercase tracking-wide text-muted">
-            Who are you?
-          </h2>
-          <div className="mt-3 grid gap-4 md:grid-cols-3">
-            {DOORS.map((d) => (
-              <Link
-                key={d.href}
-                href={d.href}
-                className="group flex flex-col rounded-3xl border border-line bg-card p-6 shadow-sm transition hover:-translate-y-0.5 hover:border-accent hover:shadow-md"
-              >
-                <span aria-hidden className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-3xl">
-                  {d.icon}
-                </span>
-                <span className="mt-4 text-xl font-bold leading-snug tracking-tight">{d.title}</span>
-                <span className="mt-2 flex-1 text-sm leading-relaxed text-muted">{d.note}</span>
-                <span className="mt-5 font-semibold text-accent">
-                  {d.cta} <span className="inline-block transition group-hover:translate-x-1">→</span>
-                </span>
+      </header>
+      <div className="landing-shell pb-16">
+        <section className="hero">
+          <div className="hero-copy">
+            <p className="section-label">Campus support</p>
+            <h1>It starts with<br />a <em>conversation.</em></h1>
+            <p className="hero-summary">Find the right campus help for yourself or someone you care about. The student chooses what each office sees.</p>
+            <a className="hero-action" href="#doors">Find support <span aria-hidden>↓</span></a>
+          </div>
+          <div className="campus-photo">
+            <Image src="/campus.jpg" alt="" fill preload sizes="(max-width: 760px) 100vw, 50vw" />
+          </div>
+        </section>
+        <section aria-labelledby="doors" className="door-section">
+          <h2 id="doors">Who are you here for?</h2>
+          <div className="door-grid">
+            {DOORS.map(d => (
+              <Link key={d.href} href={d.href} className="door-card">
+                <div className="door-meta">{d.role}</div>
+                <h3>{d.title}</h3>
+                <p>{d.note}</p>
+                <span aria-hidden className="door-arrow">→</span>
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-sm text-muted">
-            🔒 Names, IDs and contacts are removed before AI · 🙋 the student decides what each office sees · 🆘 crisis
-            help shows first, every time
-          </p>
         </section>
 
-        <section className="mt-14" aria-labelledby="how">
-          <h2 id="how" className="text-sm font-semibold uppercase tracking-wide text-muted">
-            How a disclosure travels
+        <section className="mt-16" aria-labelledby="how">
+          <h2 id="how" className="landing-title">
+            How it works
           </h2>
-          <div className="mt-3 overflow-hidden rounded-2xl border border-line bg-card">
+          <p className="mt-1 text-muted">Names, IDs and contacts are removed in the browser. Urgent concerns bring up crisis contacts first. Offices receive details only after the student approves.</p>
+          <div className="mt-4 overflow-hidden rounded-xl border border-line bg-card">
             <Pipeline
               data={{
                 phase: "idle",
@@ -120,40 +96,41 @@ export default function Home() {
               }}
             />
           </div>
-          <p className="mt-2 text-sm text-muted">The AI labels needs. Code decides who sees what. The student decides last.</p>
         </section>
 
-        <section className="mt-14" aria-labelledby="demo">
-          <h2 id="demo" className="text-sm font-semibold uppercase tracking-wide text-muted">
-            Demo screens
-          </h2>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {SCREENS.map((s) => (
-              <Link
-                key={s.href}
-                href={s.href}
-                className="rounded-2xl border border-line bg-card p-4 transition hover:border-accent"
-              >
-                <p className="font-semibold">{s.title}</p>
-                <p className="mt-1 text-sm text-muted">{s.note}</p>
-                <p className="mt-2 font-mono text-xs text-accent">{s.href}</p>
-              </Link>
-            ))}
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-line bg-card p-4">
-              {origin && <QrCode value={`${origin}/self`} label="QR code for the self-referral page" size={88} />}
-              <div>
-                <p className="font-semibold">Poster QR</p>
-                <p className="mt-1 text-sm text-muted">Scan with a phone on the same Wi-Fi to self-refer.</p>
-              </div>
-            </div>
+        <section className="mt-16 grid gap-10 lg:grid-cols-[1fr_18rem]" aria-labelledby="demo">
+          <div>
+            <h2 id="demo" className="landing-title">
+              Demo screens
+            </h2>
+            <ul className="mt-4 border-t-2 border-ink">
+              {SCREENS.map((s) => (
+                <li key={s.href} className="border-b border-line">
+                  <Link
+                    href={s.href}
+                    className="group grid gap-1 py-3 transition-colors hover:bg-card sm:grid-cols-[12rem_1fr_auto] sm:items-baseline sm:gap-4 sm:px-2"
+                  >
+                    <span className="font-display text-2xl font-extrabold uppercase leading-none group-hover:text-accent">
+                      {s.title}
+                    </span>
+                    <span className="text-sm text-muted">{s.note}</span>
+                    <span className="text-xs text-muted">{s.href}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-
-          <div className="mt-6 flex flex-wrap items-center gap-3">
-            <button className={btn.secondary} onClick={reset}>
-              {resetState === "done" ? "Cleared ✓" : "Reset demo data"}
-            </button>
+          <aside className="space-y-5">
             <DemoLabel />
-          </div>
+            <div className="rounded-xl border-2 border-ink bg-card p-4">
+              {origin && <QrCode value={`${origin}/self`} label="QR code for the self-referral page" size={150} />}
+              <p className="font-display mt-3 text-2xl font-extrabold uppercase leading-none">Poster QR</p>
+              <p className="mt-1 text-sm text-muted">Scan on the same Wi-Fi to self-refer.</p>
+            </div>
+            <button className={btn.secondary} onClick={reset}>
+              {resetState === "done" ? "Cleared" : "Reset demo data"}
+            </button>
+          </aside>
         </section>
       </div>
     </main>

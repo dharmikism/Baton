@@ -49,14 +49,14 @@ export function DemoLabel({ className = "", lang = "en" }: { className?: string;
 }
 
 export function Card({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-card p-5 shadow-sm ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-line bg-card p-5 shadow-[0_3px_14px_rgba(23,35,36,0.04)] ${className}`}>{children}</div>;
 }
 
 export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card/80 px-5 py-3 backdrop-blur">
+    <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-5 py-4">
       <div className="flex items-center gap-2">
-        <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
+        <Link href="/" className="font-display flex items-center gap-2 text-xl font-black uppercase tracking-wide">
           <BatonMark />
           Baton
         </Link>
@@ -71,18 +71,20 @@ export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
 export function BatonMark({ size = 22 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <rect x="3" y="10" width="18" height="4" rx="2" transform="rotate(-35 12 12)" fill="var(--color-accent)" />
-      <circle cx="5.5" cy="17" r="2.5" fill="var(--color-ink)" />
-      <circle cx="18.5" cy="7" r="2.5" fill="var(--color-ink)" />
+      {/* A relay baton mid-handoff: the tube, and the amber band where the next hand takes it. */}
+      <g transform="rotate(-35 12 12)">
+        <rect x="2" y="9" width="20" height="6" rx="3" fill="var(--color-accent)" />
+        <rect x="15" y="9" width="3" height="6" fill="var(--color-handoff)" />
+      </g>
     </svg>
   );
 }
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-xl bg-accent px-4 py-2.5 font-semibold text-white shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-semibold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50",
   secondary:
-    "inline-flex items-center justify-center gap-2 rounded-xl border border-line bg-card px-4 py-2.5 font-medium text-ink transition hover:bg-paper disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 py-2 font-semibold text-ink transition hover:bg-ink hover:text-white disabled:opacity-50",
   ghost: "inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm text-muted hover:bg-paper hover:text-ink",
 };
 
