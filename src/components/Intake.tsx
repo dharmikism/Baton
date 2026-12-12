@@ -25,6 +25,26 @@ interface TriageResponse {
   ms: number;
   aiMs: number;
   rankMs: number;
+  /** Routing memory: staff-verified office per need. Sent back with the referral. */
+  prefer: Record<string, string>;
+  memory: MemoryView | null;
+}
+
+interface MemoryView {
+  matches: {
+    phrase: string;
+    category: keyof typeof CATEGORY_LABELS;
+    office: string;
+    service: string;
+    confirmations: number;
+    solution: { label: string; count: number } | null;
+    similarity: number;
+    simulated: boolean;
+  }[];
+  uncovered: (keyof typeof CATEGORY_LABELS)[];
+  matcher: "semantic" | "words";
+  activePatterns: number;
+  ms: number;
 }
 
 type Mode = "text" | "tags";
@@ -44,6 +64,7 @@ const SOURCE_LABEL: Record<TriageSource, string> = {
   demo_cache: "Needs from the demo cache (offline-safe) · routes chosen by code",
   rules_fallback: "Needs from the keyword rules (AI unavailable) · routes chosen by code",
   tags: "Needs from your taps, no AI and no text sent · routes chosen by code",
+  memory: "Needs matched to staff-verified cases, no AI call · routes chosen by code",
 };
 
 const ROLE_CHIPS: { role: IntakeRole; icon: string; label: string }[] = [
@@ -55,6 +76,37 @@ const ROLE_CHIPS: { role: IntakeRole; icon: string; label: string }[] = [
   { role: "Staff member", icon: "🗂️", label: "Other staff" },
   { role: FRIEND_ROLE, icon: "💛", label: "Their friend" },
 ];
+
+/** Shows which staff-verified cases steered the routes, and whether the AI was still asked. */
+function MemoryNote({ memory, answered }: { memory: MemoryView; answered: boolean }) {
+  const n = memory.matches.length;
+  return (
+    <div className="mt-3 rounded-xl border border-accent/30 bg-accent-soft/40 p-3 text-sm">
+      <p className="font-semibold">
+        🧭 Matched {n} staff-verified case{n === 1 ? "" : "s"}
+        <span className="font-normal text-muted">
+          {" "}
+          · {answered ? `no AI call · ${memory.ms} ms` : "AI still asked"}
+        </span>
+      </p>
+      <ul className="mt-1.5 space-y-1">
+        {memory.matches.map((m) => (
+          <li key={m.phrase} className="text-xs text-muted">
+            <span className="text-ink">{CATEGORY_LABELS[m.category]}</span> → {m.office}, like “{m.phrase}” ·
+            confirmed by {m.confirmations} referrals{m.simulated ? " (simulated)" : ""}
+            {m.solution && <> · what helped: <span className="text-ink">{m.solution.label}</span></>}
+          </li>
+        ))}
+      </ul>
+      {!answered && memory.uncovered.length > 0 && (
+        <p className="mt-1.5 text-xs text-muted">
+          Memory didn&apos;t cover {memory.uncovered.map((c) => CATEGORY_LABELS[c].toLowerCase()).join(", ")}, so the
+          AI labelled the message and memory only chose the office.
+        </p>
+      )}
+    </div>
+  );
+}
 
 export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole }) {
   const [role, setRole] = useState<IntakeRole>(initialRole);
@@ -77,6 +129,11 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
   const live = useMemo(() => scrub(text), [text]);
   const shown = frozen ?? live;
   const { data: status } = usePoll<ReferrerView>(referral ? `/api/referrals/${referral.id}` : null);
+
+  // Start loading the routing-memory model before the first message arrives.
+  useEffect(() => {
+    fetch("/api/memory").catch(() => {});
+  }, []);
 
   // Friends see their own example first.
   const orderedSeeds = friend
@@ -177,6 +234,7 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
           triage: result.triage,
           source: result.source,
           replyText: reply,
+          prefer: result.prefer,
         }),
       });
       const json = await res.json();
@@ -244,14 +302,14 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
         {/* Left: intake */}
         <section className="space-y-4">
           <Card className="p-6">
-            <h1 className="text-2xl font-bold leading-tight tracking-tight">
-              {friend ? "Your friend told you something. You don't have to fix it." : "A student told you something. Let's get them to the right place."}
-            </h1>
-            <p className="mt-2 text-muted">
+            <div className="intake-intro">
+            <h1>{friend ? "Be there for a friend." : "Help a student take the next step."}</h1>
+            <p>
               {friend
-                ? "Get words to say and a private link to pass on. This is not a report: nothing reaches any office unless your friend says yes."
-                : "You don't need to know which office. Baton works that out in about 20 seconds, and the student decides what's shared."}
+                ? "Find words to say and a private link to pass on. Your friend chooses whether to share anything with an office."
+                : "Start with what they told you. You’ll get a reply to share and a few campus options for the student to choose from."}
             </p>
+            </div>
 
             <Step n={1} title="Who are you to them?">
               <div role="group" aria-label="Your role" className="flex flex-wrap gap-2">
@@ -414,6 +472,9 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
                     <RouteCard key={r.serviceId} stop={r} />
                   ))}
                 </ol>
+                {result.memory && result.memory.matches.length > 0 && (
+                  <MemoryNote memory={result.memory} answered={result.source === "memory"} />
+                )}
                 <details className="mt-3 text-sm">
                   <summary className="cursor-pointer text-muted hover:text-ink">What Baton picked up on</summary>
                   <div className="mt-2 flex flex-wrap gap-1.5">

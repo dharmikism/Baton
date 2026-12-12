@@ -25,6 +25,7 @@ const SOURCE_NAME: Record<TriageSource, string> = {
   demo_cache: "Demo cache",
   rules_fallback: "Keyword rules",
   tags: "Skipped",
+  memory: "Verified memory · AI skipped",
 };
 
 function ms(n: number | null): string {

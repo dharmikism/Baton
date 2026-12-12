@@ -31,6 +31,7 @@ function StudentRoute() {
   const [error, setError] = useState<string | null>(null);
   const [choices, setChoices] = useState<Record<string, StopChoice>>({});
   const [name, setName] = useState("");
+  const [learn, setLearn] = useState(false);
   const [lang, setLang] = useState<Lang>("en");
   const t = STRINGS[lang];
 
@@ -95,7 +96,7 @@ function StudentRoute() {
       const res = await fetch("/api/approve", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token, studentName: name.trim(), choices: Object.values(choices) }),
+        body: JSON.stringify({ token, studentName: name.trim(), choices: Object.values(choices), learn }),
       });
       const json = await res.json();
       if (!res.ok) throw new Error(json.error ?? "Booking failed");
@@ -222,6 +223,17 @@ function StudentRoute() {
                   {phase === "submitting" ? t.booking : t.approve(included.length)}
                 </button>
               </div>
+              <label className="flex items-start gap-2 text-xs text-muted">
+                <input
+                  type="checkbox"
+                  checked={learn}
+                  onChange={(e) => setLearn(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
+                />
+                <span>
+                  <span className="font-medium text-ink">{t.learnLabel}</span> · {t.learnNote}
+                </span>
+              </label>
               {error && (
                 <p role="alert" className="text-sm text-danger">
                   {error}

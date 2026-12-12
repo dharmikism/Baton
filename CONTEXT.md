@@ -49,6 +49,16 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 - `/train`: a 3-minute referral drill, so "Baton is the protocol" also covers "and the training".
 - The Connected card says retells are zero by design and slots come from a demo calendar.
 
+**Verified routing memory (11 Dec 2026):** every referral an office confirms makes the next similar one faster, without a fresh AI guess.
+- Student opt-in at approval ("Let my situation help route other students", off by default). The office marks "Right office ✓" or "Not the right office" on its brief (`/api/memory/verify`); it isn't told whether the student opted in.
+- Only the need's short scrubbed quote, its label and the confirmed office are kept, never the message, a name or which referral (a one-way hash stops one referral confirming twice). A pattern is active after 3 separate confirmations, and a pending one shows only "1 of 3" with no words. Safety and crisis referrals are never learned; crisis text skips memory entirely.
+- Matching: a local MiniLM model on the server (no API call), clause by clause, cosine ≥ 0.42 (calibrated on the held-out set), word overlap if the model can't load. Memory answers alone only if it matches every need the keyword rules see; otherwise the AI still runs and memory just picks the verified office.
+- `npm run eval:memory` (24 held-out paraphrases, 3 off-topic): with 0 / 10 / 25 / 52 verified patterns, AI calls avoided 0% / 43% / 67% / 81%, memory precision 100% at every step, no false answers on off-topic messages, about 25 ms per lookup.
+- Shown on `/staff` ("Matched 2 staff-verified cases · no AI call · 33 ms"), the pipeline tracker, `/relay`, and a Routing memory panel on `/impact` with a clearly labelled simulated seed (`src/data/memory-seed.json`).
+- **What helped (12 Dec 2026):** after "Right office ✓" the office can pick the fix from a closed list (`src/lib/solutions.ts`), never free text. Once 3 separate referrals share a fix, `/self` shows it before any referral exists: the fix, the office and what to bring, with "Book this", "Just keep this info", "This isn't my situation" (re-routes without memory) and "Change my message". Students never see another student's words, and the card never shows in a crisis.
+- Memory survives restarts: `.data/routing-memory.json` locally (gitignored), the `baton_memory` table with Supabase (re-run `supabase/schema.sql`). Patterns still under 3 confirmations after 180 days are deleted. Demo reset and `npm run eval:memory` erase it.
+- Limits: the seed is simulated until a real term's verdicts exist. With only a few patterns learned, the loose match threshold can suggest a neighbouring fix in the same area (a late scholarship matched "fee in instalments").
+
 **Friendlier UI (earlier pass):** the home page opens with three doors ("A student told me something", "My friend is going through something", "I'm the one who needs help"). The intake has numbered steps, role chips with icons, a "What happens next" panel, and plainer words ("Find the right help", "3 places that can help"). The student page opens with a greeting and three reassurance chips.
 
 **UI for the judges:** a live pipeline tracker on the staff screen (each step lights up with its real timing, inside a visible "never leaves this browser" boundary), an animated redaction sweep, a Sent → Opened → Connected timeline, and `/stage`, which shows all three screens at once.
@@ -91,6 +101,7 @@ Next.js 16 (App Router, Cache Components on), TypeScript, Tailwind v4, zod, and 
 | Crisis gate | `src/lib/crisis.ts` | English, Hinglish and Devanagari phrases with word boundaries. Runs before any network call. |
 | AI triage | `src/lib/server/triage.ts` | Order: demo cache → model (2 attempts) → keyword rules (`src/lib/fallback.ts`). Evidence must quote the scrubbed text, or that need is dropped. |
 | Tag mode | `src/lib/tags.ts` | Tags map to categories in code. No text and no AI. |
+| Routing memory | `src/lib/server/memory.ts` | Office-verified phrase → office patterns, K=3 to activate, local embedding match with word-overlap fallback. Opt-in only. `src/data/memory-seed.json` is the simulated seed. |
 | Ranking | `src/lib/rank.ts` | One stop per office, sorted by days left. Urgent tone puts wellbeing first. Safety always adds a confidential stop. Relay applies at 48 h. Max 3 stops. |
 | Briefs | `src/lib/briefs.ts` | Per-office field allowlist from the catalog. Pure, so the student preview uses the same function as the server. |
 | Catalog | `src/data/services.json`, `deadlines.json`, `hi.json` | 26 services and 8 deadlines. In demo mode deadlines are `offset_days` from today. |
@@ -137,6 +148,7 @@ Relay shows on the hostel seed message: the room change has a 5-day wait, so the
 | Other teams route students too. What's different? | Every other entry we found waits for the student to start or watches their data. Baton starts with the person they already told. |
 | Can a friend report on someone? | No. A friend gets words to say and a link to pass on. Nothing reaches an office unless the student approves. |
 | What does it cost to run? | About $0.025 (roughly ₹2) per referral that uses the AI: one call at $4 per million input tokens and $20 per million output, about 1,200 tokens in and up to 1,000 out with thinking. Tag mode and the demo cache cost nothing. This corrects the plan's "a fraction of a rupee", which would only hold on a much smaller model. |
+| Isn't the AI guessing every time? | Not after a term. When an office confirms it was the right place (and the student opted in), a few scrubbed words are kept with that office. After 3 separate confirmations, similar messages are routed from that memory with no AI call: 81% of our held-out test messages, all to the right office. |
 | Does the AI provider train on what we send? | No, not by default: Anthropic doesn't use commercial API inputs or outputs for training unless you opt in or send feedback. The trust slide says so. |
 
 The full Q&A list is in the build plan (`Tab 1.md`).
@@ -145,5 +157,6 @@ The full Q&A list is in the build plan (`Tab 1.md`).
 
 - **One dev server per project.** Next 16 refuses to start a second one. If `start.bat` fails, close any other Baton window or stray `node` process first.
 - **QR passes encode the page's own address.** On `localhost` a phone can't open them, so use `start-phone.bat` for the phone demo.
-- **In-memory storage is per process.** On Vercel, use Supabase.
+- **In-memory storage is per process.** On Vercel, use Supabase. Routing memory uses Supabase too, and other instances pick up new patterns within 30 seconds.
+- **Routing memory model:** the first run downloads MiniLM (about 23 MB) into `.models/` (gitignored), so do it once with internet before the venue. The library's own file cache breaks inside Next (it hands back Node's pooled buffer), so `memory.ts` uses its own small file cache. `BATON_MEMORY_EMBED=off` uses word overlap only; `BATON_MODEL_DIR` moves the cache (use `/tmp/...` on Vercel).
 - **This Next.js version differs from older docs.** Read the guides in `node_modules/next/dist/docs/` before changing framework-level code.

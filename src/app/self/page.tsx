@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { EarlierCases, type EarlierCase } from "@/components/EarlierCases";
 import { CrisisCard } from "@/components/CrisisCard";
 import { QuickExit } from "@/components/QuickExit";
 import { ScrubDiff } from "@/components/ScrubDiff";
@@ -9,12 +10,34 @@ import { BatonMark, Card, DemoLabel, btn } from "@/components/ui";
 import { SELF_ROLE } from "@/lib/categories";
 import { crisisMatches } from "@/lib/crisis";
 import type { TriageOutput, TriageSource } from "@/lib/schemas";
+import type { StopView } from "@/lib/server/views";
 import { scrub } from "@/lib/scrub";
+
+interface Triaged {
+  triage: TriageOutput;
+  source: TriageSource;
+  text: string;
+  crisis: boolean;
+  routes: StopView[];
+  prefer: Record<string, string>;
+  memory: { matches: Omit<EarlierCase, "stop">[] } | null;
+  error?: string;
+}
+
+/** Earlier cases whose office (or its Relay backup) is actually on this student's route. */
+function earlierCases(tri: Triaged): EarlierCase[] {
+  return (tri.memory?.matches ?? []).flatMap((m) => {
+    const stop = tri.routes.find((r) => r.serviceId === m.serviceId || r.reroutedFrom === m.serviceId);
+    return stop ? [{ ...m, stop }] : [];
+  });
+}
 
 /**
  * Self-referral: the student writes their own note and gets the same pipeline,
  * the same scrub, the same crisis gate and the same consent screen.
  * Reached from a QR poster, for students who haven't told anyone yet.
+ * If offices confirmed earlier cases like this one, the student sees what
+ * helped first, and no referral exists until they choose to go on.
  */
 export default function SelfReferralPage() {
   const router = useRouter();
@@ -23,9 +46,39 @@ export default function SelfReferralPage() {
   const [crisis, setCrisis] = useState<string[] | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [suggested, setSuggested] = useState<{ tri: Triaged; cases: EarlierCase[] } | null>(null);
   const scrubbed = useMemo(() => scrub(text), [text]);
 
-  async function go() {
+  async function createReferral(tri: Triaged): Promise<string> {
+    const ref = await fetch("/api/referrals", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scrubbedText: tri.text,
+        role: SELF_ROLE,
+        triage: tri.triage,
+        source: tri.source,
+        replyText: tri.triage.reply_draft,
+        prefer: tri.prefer,
+      }),
+    });
+    const json = await ref.json();
+    if (!ref.ok) throw new Error(json.error ?? "Something went wrong");
+    return json.link;
+  }
+
+  async function book(tri: Triaged) {
+    setBusy(true);
+    setError(null);
+    try {
+      router.push(await createReferral(tri));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Something went wrong");
+      setBusy(false);
+    }
+  }
+
+  async function go(skipMemory = false) {
     if (!text.trim()) return;
     // Crisis gate first, on this device, before anything is sent.
     const matched = crisisMatches(text);
@@ -37,28 +90,24 @@ export default function SelfReferralPage() {
       const res = await fetch("/api/triage", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scrubbedText: s.scrubbed, role: SELF_ROLE }),
+        body: JSON.stringify({ scrubbedText: s.scrubbed, role: SELF_ROLE, skipMemory }),
       });
-      const tri = (await res.json()) as { triage: TriageOutput; source: TriageSource; text: string; crisis: boolean; error?: string };
+      const tri = (await res.json()) as Triaged;
       if (!res.ok) throw new Error(tri.error ?? "Something went wrong");
       if (tri.crisis && !matched.length) setCrisis([]);
 
-      const ref = await fetch("/api/referrals", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          scrubbedText: tri.text,
-          role: SELF_ROLE,
-          triage: tri.triage,
-          source: tri.source,
-          replyText: tri.triage.reply_draft,
-        }),
-      });
-      const json = await ref.json();
-      if (!ref.ok) throw new Error(json.error ?? "Something went wrong");
+      // Earlier cases first. Never in a safety situation.
+      const cases = matched.length || tri.crisis ? [] : earlierCases(tri);
+      if (cases.length) {
+        setSuggested({ tri, cases });
+        setBusy(false);
+        return;
+      }
+
+      const link = await createReferral(tri);
       // With a safety concern, stay on the crisis card and let the student choose to continue.
-      if (matched.length || tri.crisis) setLink(json.link);
-      else router.push(json.link);
+      if (matched.length || tri.crisis) setLink(link);
+      else router.push(link);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong");
       setBusy(false);
@@ -75,11 +124,13 @@ export default function SelfReferralPage() {
         <span className="text-xs text-muted">No login · no name needed</span>
       </header>
 
-      <h1 className="text-2xl font-bold tracking-tight">Not sure who to ask? Start here.</h1>
-      <p className="mt-2 text-muted">
+      <div className="intake-intro">
+      <h1>Find help for yourself.</h1>
+      <p>
         Write what's going on, in your own words. We'll show you which campus offices can help and what each one would
         see. Nothing is sent to any office until you approve it.
       </p>
+      </div>
 
       {crisis ? (
         <div className="mt-5 space-y-4">
@@ -94,6 +145,19 @@ export default function SelfReferralPage() {
             </p>
           )}
         </div>
+      ) : suggested ? (
+        <EarlierCases
+          cases={suggested.cases}
+          others={suggested.tri.routes.filter((r) => !suggested.cases.some((c) => c.stop.serviceId === r.serviceId))}
+          busy={busy}
+          error={error}
+          onBook={() => book(suggested.tri)}
+          onNotMine={() => go(true)}
+          onEdit={() => {
+            setSuggested(null);
+            setError(null);
+          }}
+        />
       ) : (
         <Card className="mt-5">
           <label htmlFor="self-msg" className="block text-sm font-medium">
@@ -112,7 +176,7 @@ export default function SelfReferralPage() {
             Your name, roll number, email and phone number are removed on this phone before anything is sent.
           </p>
           <div className="mt-4 flex items-center gap-3">
-            <button className={btn.primary} onClick={go} disabled={!text.trim() || busy}>
+            <button className={btn.primary} onClick={() => go()} disabled={!text.trim() || busy}>
               {busy ? "Finding your route…" : "Show me where to go"}
             </button>
             {error && (
@@ -124,7 +188,7 @@ export default function SelfReferralPage() {
         </Card>
       )}
 
-      {text.trim() && !crisis && (
+      {text.trim() && !crisis && !suggested && (
         <div className="mt-4">
           <ScrubDiff result={scrubbed} sent={busy} audience="student" />
         </div>

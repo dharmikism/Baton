@@ -93,6 +93,8 @@ export function officeBrief(doc: ReferralDoc, b: ReferralDoc["briefs"][number]) 
     slot: b.slot,
     approvedAt: b.approvedAt,
     checkedInAt: b.checkedInAt,
+    verdict: b.verdict ?? null,
+    solutionId: b.solutionId ?? null,
   };
 }
 export type OfficeBrief = ReturnType<typeof officeBrief>;

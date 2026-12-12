@@ -9,7 +9,7 @@ export const MAX_ROUTES = 3;
  * primary category, then services whose name echoes the evidence ("exam" -> Exam deferral),
  * then catalog order.
  */
-function candidatesFor(category: NeedCategory, evidence: string): Service[] {
+function candidatesFor(category: NeedCategory, evidence: string, preferred?: string): Service[] {
   const ev = evidence.toLowerCase();
   // Only the service's leading word ("Exam", "Scholarship", "Fee"), so generic
   // words like "renewal" or "desk" can't steer the choice.
@@ -21,6 +21,8 @@ function candidatesFor(category: NeedCategory, evidence: string): Service[] {
     .filter(({ s }) => s.categories.includes(category))
     .sort(
       (a, b) =>
+        // Routing memory: an office staff confirmed for this need goes first.
+        Number(b.s.id === preferred) - Number(a.s.id === preferred) ||
         a.s.categories.indexOf(category) - b.s.categories.indexOf(category) ||
         echo(a.s) - echo(b.s) ||
         a.order - b.order,
@@ -63,8 +65,11 @@ function relay(service: Service): Relayed {
  * 4. An urgent tone moves wellbeing stops to the top.
  * 5. A safety concern always adds a confidential wellbeing stop.
  * 6. Relay: a service with no slot within 48 h is swapped for its backup.
+ * `prefer` (routing memory) only reorders offices that already serve the need.
  */
-export function rankRoutes(triage: TriageOutput, now = new Date()): RouteStop[] {
+export type Preferred = Partial<Record<string, string>>;
+
+export function rankRoutes(triage: TriageOutput, now = new Date(), prefer: Preferred = {}): RouteStop[] {
   const stops: (Relayed & { categories: NeedCategory[]; confidence: number })[] = [];
   const needs = [...triage.needs].sort((a, b) => b.confidence - a.confidence);
   // A safety concern always comes with a confidential option, not only offices that must act on reports.
@@ -74,7 +79,7 @@ export function rankRoutes(triage: TriageOutput, now = new Date()): RouteStop[] 
   }
 
   for (const need of needs) {
-    const candidates = candidatesFor(need.category, need.evidence);
+    const candidates = candidatesFor(need.category, need.evidence, prefer[need.category]);
     if (candidates.length === 0) continue;
     const sameOffice = (s: Service) => stops.find((st) => st.service.office === s.office);
 

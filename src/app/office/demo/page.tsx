@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { DemoLabel, ShieldBadge, TopBar } from "@/components/ui";
 import { formatSlot } from "@/lib/briefs";
 import { getService } from "@/lib/catalog";
+import { SOLUTIONS, getSolution } from "@/lib/solutions";
 import type { OfficeBrief } from "@/lib/server/views";
 import { usePoll } from "@/lib/use-poll";
 
@@ -101,10 +102,91 @@ function BriefCard({ brief, fresh }: { brief: OfficeBrief; fresh: boolean }) {
           {new Date(brief.checkedInAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
         </p>
       )}
+      <Verdict brief={brief} />
       <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
         Approved by the student {new Date(brief.approvedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
         {service.reporting_duty && " · This service has a reporting duty"}
       </p>
     </article>
+  );
+}
+
+/**
+ * After meeting the student, the office says whether it was the right place.
+ * This is the only signal routing memory learns from, and only if the student
+ * opted in (the office is not told whether they did). After "Right office" it
+ * can pick what helped from a closed list, never free text.
+ */
+function Verdict({ brief }: { brief: OfficeBrief }) {
+  const [mine, setMine] = useState<"right" | "wrong" | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const verdict = brief.verdict ?? mine;
+  const options = SOLUTIONS[brief.serviceId] ?? [];
+  const helped = brief.solutionId ? getSolution(brief.serviceId, brief.solutionId) : null;
+
+  async function mark(v: "right" | "wrong", solutionId: string | null = null) {
+    setBusy(true);
+    const res = await fetch("/api/memory/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ referralId: brief.referralId, briefId: brief.id, verdict: v, solutionId }),
+    }).catch(() => null);
+    setBusy(false);
+    if (res && (res.ok || res.status === 409)) setMine(v);
+  }
+
+  if (verdict) {
+    return (
+      <p className="mt-3 rounded-lg bg-paper px-2 py-1 text-xs text-muted">
+        {verdict === "right" ? "✓ Marked: right office." : "✗ Marked: not the right office."}
+        {helped && ` What helped: ${helped.label}.`} If the student allowed it,
+        this steers the next similar referral.
+      </p>
+    );
+  }
+  if (picking) {
+    return (
+      <div className="mt-3 rounded-lg bg-paper p-2 text-xs" role="group" aria-label="What helped this student?">
+        <p className="font-semibold">What helped this student?</p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {options.map((o) => (
+            <button
+              key={o.id}
+              disabled={busy}
+              onClick={() => mark("right", o.id)}
+              className="rounded-full border border-accent/40 bg-card px-2.5 py-1 text-left hover:bg-accent-soft disabled:opacity-50"
+            >
+              {o.label}
+            </button>
+          ))}
+          <button disabled={busy} onClick={() => mark("right")} className="px-2 py-1 text-muted underline disabled:opacity-50">
+            Something else
+          </button>
+          <button disabled={busy} onClick={() => setPicking(false)} className="px-2 py-1 text-muted underline disabled:opacity-50">
+            Back
+          </button>
+        </div>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 flex flex-wrap items-center gap-2 text-xs">
+      <span className="text-muted">Right place for this student?</span>
+      <button
+        disabled={busy}
+        onClick={() => (options.length ? setPicking(true) : mark("right"))}
+        className="rounded-full bg-accent px-2.5 py-1 font-semibold text-white disabled:opacity-50"
+      >
+        Right office ✓
+      </button>
+      <button
+        disabled={busy}
+        onClick={() => mark("wrong")}
+        className="rounded-full border border-line px-2.5 py-1 text-muted hover:text-ink disabled:opacity-50"
+      >
+        Not the right office
+      </button>
+    </div>
   );
 }

@@ -10,7 +10,7 @@ import { audit, bookedView, hashToken, isExpired, newId, passToken, stopView } f
 export async function POST(request: Request) {
   const body = ApproveRequest.safeParse(await request.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
-  const { token, studentName, choices } = body.data;
+  const { token, studentName, choices, learn } = body.data;
 
   const store = getStore();
   const doc = await store.getByTokenHash(hashToken(token));
@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       id,
       passHash: hashToken(passToken(token, doc.id, id)),
       checkedInAt: null,
+      verdict: null, solutionId: null,
       serviceId: stop.serviceId,
       office: view.service.office,
       rows: buildBriefRows({
@@ -53,6 +54,8 @@ export async function POST(request: Request) {
   doc.briefs = briefs;
   doc.status = "connected";
   doc.connectedAt = approvedAt;
+  // Opt-in only, off unless the student ticks it.
+  doc.learn = learn === true;
   for (const b of briefs) audit(doc, "approved", b.serviceId);
   await store.update(doc);
 

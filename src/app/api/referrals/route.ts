@@ -13,7 +13,7 @@ const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 export async function POST(request: Request) {
   const body = CreateReferralRequest.safeParse(await request.json().catch(() => null));
   if (!body.success) return Response.json({ error: "Invalid request" }, { status: 400 });
-  const { scrubbedText, role, triage, source, replyText } = body.data;
+  const { scrubbedText, role, triage, source, replyText, prefer } = body.data;
 
   const now = new Date();
   const { token, hash } = newToken();
@@ -30,7 +30,7 @@ export async function POST(request: Request) {
     replyText,
     source,
     // Recomputed here so routing is always decided by server code.
-    routes: rankRoutes(triage, now),
+    routes: rankRoutes(triage, now, prefer),
     status: "sent",
     createdAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + LINK_TTL_MS).toISOString(),
@@ -39,6 +39,7 @@ export async function POST(request: Request) {
     briefs: [],
     audit: [],
     simulated: false,
+    learn: false,
   };
   audit(doc, "created");
   await getStore().create(doc);

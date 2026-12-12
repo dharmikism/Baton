@@ -147,6 +147,7 @@ export function simulateTerm(n = 140, now = new Date()): ReferralDoc[] {
       briefs: [],
       audit: [],
       simulated: true,
+      learn: false,
     });
   }
   return docs;

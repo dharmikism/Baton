@@ -8,10 +8,12 @@
     "start": "next start",
     "lint": "eslint",
     "eval": "node scripts/eval.mts",
-    "record-demo": "node scripts/record-demo.mjs"
+    "record-demo": "node scripts/record-demo.mjs",
+    "eval:memory": "node scripts/eval-memory.mts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.19.0",
+    "@huggingface/transformers": "^4.3.2",
     "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.1",
     "qrcode": "^1.5.4",

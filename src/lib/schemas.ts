@@ -19,14 +19,19 @@ export const TriageOutput = z.object({
 });
 export type TriageOutput = z.infer<typeof TriageOutput>;
 
-export const TriageSource = z.enum(["ai", "demo_cache", "rules_fallback", "tags"]);
+export const TriageSource = z.enum(["ai", "demo_cache", "rules_fallback", "tags", "memory"]);
 export type TriageSource = z.infer<typeof TriageSource>;
 
 export const ReferrerRole = z.enum(ALL_ROLES);
 
 /** Either scrubbed free text, or (tag mode) up to three observation tags and no text at all. */
 export const TriageRequest = z.union([
-  z.object({ scrubbedText: z.string().min(1).max(4000), role: ReferrerRole }),
+  z.object({
+    scrubbedText: z.string().min(1).max(4000),
+    role: ReferrerRole,
+    /** The student said the earlier cases don't fit: route this without routing memory. */
+    skipMemory: z.boolean().optional(),
+  }),
   z.object({ tags: z.array(z.enum(TAG_IDS)).min(1).max(3), role: ReferrerRole }),
 ]);
 
@@ -60,12 +65,16 @@ export const Brief = z.object({
   /** sha256 of the QR pass token. The token itself is derived from the student's link and never stored. */
   passHash: z.string().default(""),
   checkedInAt: z.string().nullable().default(null),
+  /** The office's verdict after meeting the student. Feeds routing memory only if the student opted in. */
+  verdict: z.enum(["right", "wrong"]).nullable().default(null),
+  /** What the office says helped: an id from solutions.ts. */
+  solutionId: z.string().nullable().default(null),
 });
 export type Brief = z.infer<typeof Brief>;
 
 export const AuditEntry = z.object({
   at: z.string(),
-  event: z.enum(["created", "opened", "approved", "declined", "pass_viewed", "checked_in"]),
+  event: z.enum(["created", "opened", "approved", "declined", "pass_viewed", "checked_in", "verified"]),
   serviceId: z.string().nullable().default(null),
 });
 export type AuditEntry = z.infer<typeof AuditEntry>;
@@ -94,6 +103,8 @@ export const ReferralDoc = z.object({
   audit: z.array(AuditEntry).default([]),
   /** Synthetic referral for the impact dashboard demo. Never shown on office or inbox screens. */
   simulated: z.boolean().default(false),
+  /** Student opted in at approval: once an office confirms, the short need phrase may help route others. Off by default. */
+  learn: z.boolean().default(false),
 });
 export type ReferralDoc = z.infer<typeof ReferralDoc>;
 
@@ -103,6 +114,8 @@ export const CreateReferralRequest = z.object({
   triage: TriageOutput,
   source: TriageSource,
   replyText: z.string().min(1).max(2000),
+  /** Routing memory: a staff-verified office per need. Only honoured if that office serves the need. */
+  prefer: z.record(z.string(), z.string()).optional(),
 });
 
 export const StopChoice = z.object({
@@ -119,4 +132,5 @@ export const ApproveRequest = z.object({
   token: z.string().min(10),
   studentName: z.string().trim().min(1).max(80),
   choices: z.array(StopChoice).min(1),
+  learn: z.boolean().optional(),
 });

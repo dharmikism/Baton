@@ -98,6 +98,9 @@ const en = {
   namePlaceholder: "Full name",
   approve: (n: number) => `Approve & book ${n}`,
   booking: "Booking…",
+  learnLabel: "Let my situation help route other students",
+  learnNote:
+    "Off unless you tick it. If an office confirms it was the right place, a few scrubbed words about your need and what helped (never your name or message) are kept, so the next student gets there faster.",
   notNow: "Not now, keep this link",
   noThanks: "No thanks",
   savedTitle: "Saved for later",
@@ -179,6 +182,9 @@ const hi: typeof en = {
   namePlaceholder: "पूरा नाम",
   approve: (n) => `मंज़ूर करें और ${n} बुक करें`,
   booking: "बुक हो रहा है…",
+  learnLabel: "मेरी स्थिति से दूसरे छात्रों को सही जगह पहुँचने दें",
+  learnNote:
+    "जब तक आप टिक न करें, यह बंद है। अगर ऑफ़िस पुष्टि करे कि वह सही जगह थी, तो आपकी ज़रूरत के कुछ छिपाए गए शब्द और किस चीज़ से मदद मिली (कभी आपका नाम या संदेश नहीं) अगले छात्र को जल्दी वहाँ भेजने में मदद करते हैं।",
   notNow: "अभी नहीं, लिंक रखें",
   noThanks: "नहीं, धन्यवाद",
   savedTitle: "बाद के लिए सहेजा गया",

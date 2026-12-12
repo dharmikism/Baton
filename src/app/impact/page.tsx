@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Card, TopBar, btn } from "@/components/ui";
 import { CATEGORY_LABELS, type NeedCategory } from "@/lib/categories";
 import type { Impact } from "@/lib/server/impact";
+import type { MemoryStats } from "@/lib/server/memory";
 import { usePoll } from "@/lib/use-poll";
 
 /**
@@ -36,7 +37,7 @@ export default function ImpactPage() {
       <main className="mx-auto max-w-6xl space-y-5 px-5 py-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Are students reaching the right office in time?</h1>
+            <h1 className="text-5xl uppercase">Are students reaching the right office in time?</h1>
             <p className="mt-1 text-muted">
               The three pilot metrics, updating live. Nobody here can see who a referral was about or what they said.
             </p>
@@ -63,7 +64,8 @@ export default function ImpactPage() {
 
         {data && (
           <>
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {/* The scoreboard: the four pilot numbers in one band. */}
+            <div className="grid overflow-hidden rounded-xl bg-track text-white sm:grid-cols-2 lg:grid-cols-4 [&>*+*]:border-t [&>*+*]:border-white/15 lg:[&>*+*]:border-l lg:[&>*+*]:border-t-0">
               <Tile
                 label="Loop closed"
                 hint="Referrals that reached Connected"
@@ -126,8 +128,107 @@ export default function ImpactPage() {
             </p>
           </>
         )}
+
+        <RoutingMemory />
       </main>
     </div>
+  );
+}
+
+/**
+ * What offices confirmed, reused instead of a fresh AI guess. Active patterns
+ * (K separate confirmations) show their short phrase; pending ones show only
+ * progress, so one student's words never appear here.
+ */
+function RoutingMemory() {
+  const { data } = usePoll<MemoryStats>("/api/memory", 3000);
+  const [loading, setLoading] = useState(false);
+  if (!data) return null;
+  const st = data.stats;
+
+  async function load() {
+    setLoading(true);
+    await fetch("/api/memory", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    setLoading(false);
+  }
+
+  return (
+    <Card>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-bold">Routing memory</h2>
+          <p className="max-w-2xl text-sm text-muted">
+            When an office marks a referral “Right office” and the student opted in, a few scrubbed words about the need
+            are kept with that office, plus which fix helped (picked from a fixed list). After {data.k} separate confirmations they route the next similar message, with
+            no AI call. Safety and crisis referrals are never learned.
+          </p>
+        </div>
+        {data.simulatedCount === 0 && (
+          <button className={btn.secondary} onClick={load} disabled={loading}>
+            {loading ? "Loading…" : "Load verified cases (simulated)"}
+          </button>
+        )}
+      </div>
+
+      {data.simulatedCount > 0 && (
+        <p className="mt-3 rounded-xl border-2 border-dashed border-warn bg-warn-soft px-3 py-1.5 text-xs font-semibold text-warn">
+          Simulated: {data.simulatedCount} patterns stand in for a previous term&apos;s office confirmations.
+        </p>
+      )}
+
+      <div className="mt-4 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <Mini label="Active patterns" value={data.activeCount} />
+        <Mini label={`Waiting for ${data.k} confirmations`} value={data.pendingCount} />
+        <Mini label="Answered by memory" value={st.answered} />
+        <Mini label="AI calls avoided" value={st.lookups ? `${st.avoidedPct}%` : "–"} />
+        <Mini label="Memory match time" value={st.lookups ? `${st.avgMemoryMs} ms` : "–"} />
+        <Mini label="AI call time" value={st.aiCalls && st.avgAiMs ? `${(st.avgAiMs / 1000).toFixed(1)} s` : "–"} />
+      </div>
+      <p className="mt-2 text-xs text-muted">
+        Matching runs on this server with a small local model ({data.matcher === "semantic" ? "loaded" : data.matcher === "loading" ? "loading" : "off, using word overlap"}).
+        Office verdicts this session: {st.learned} confirmations, {st.rejected} “not the right office”.
+      </p>
+
+      {data.active.length > 0 && (
+        <div className="mt-4 max-h-72 overflow-auto rounded-xl ring-1 ring-line">
+          <table className="w-full text-left text-sm">
+            <thead className="sticky top-0 bg-paper text-xs text-muted">
+              <tr>
+                <th className="px-3 py-1.5 font-medium">Need, in a few words</th>
+                <th className="px-3 py-1.5 font-medium">Confirmed office</th>
+                <th className="px-3 py-1.5 font-medium">What helped</th>
+                <th className="px-3 py-1.5 text-right font-medium">Confirmations</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data.active.map((p) => (
+                <tr key={p.id} className="border-t border-line">
+                  <td className="px-3 py-1.5">
+                    “{p.phrase}” <span className="text-xs text-muted">· {CATEGORY_LABELS[p.category as NeedCategory]}</span>
+                  </td>
+                  <td className="px-3 py-1.5 text-muted">{p.service}</td>
+                  <td className="px-3 py-1.5 text-muted">{p.solution ? p.solution.label : "–"}</td>
+                  <td className="px-3 py-1.5 text-right tabular-nums">
+                    {p.confirmations}
+                    {p.simulated && <span className="ml-1 text-xs text-warn">sim</span>}
+                    {p.rejections > 0 && <span className="ml-1 text-xs text-danger">−{p.rejections}</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {data.pending.length > 0 && (
+        <ul className="mt-3 flex flex-wrap gap-1.5 text-xs">
+          {data.pending.map((p) => (
+            <li key={p.id} className="rounded-full bg-paper px-2 py-0.5 text-muted">
+              {p.office}: {p.confirmations} of {data.k} · words hidden until confirmed
+            </li>
+          ))}
+        </ul>
+      )}
+    </Card>
   );
 }
 
@@ -139,18 +240,20 @@ function fmtMinutes(m: number): string {
 
 function Tile({ label, hint, value, k }: { label: string; hint: string; value: string | null; k: number }) {
   return (
-    <Card>
-      <p className="text-sm font-medium">{label}</p>
-      <p className="mt-1 text-4xl font-bold tracking-tight text-accent">{value ?? <span className="text-muted">–</span>}</p>
-      <p className="mt-1 text-xs text-muted">{value === null ? `Shown once there are at least ${k} referrals` : hint}</p>
-    </Card>
+    <div className="p-5">
+      <p className="text-sm font-medium text-white/80">{label}</p>
+      <p className="font-display mt-2 whitespace-nowrap text-6xl font-black leading-none tabular-nums text-handoff xl:text-7xl">
+        {value ?? <span className="text-white/30">–</span>}
+      </p>
+      <p className="mt-2 text-xs text-white/60">{value === null ? `Shown once there are at least ${k} referrals` : hint}</p>
+    </div>
   );
 }
 
 function Mini({ label, value, k = 0 }: { label: string; value: number | string | null; k?: number }) {
   return (
     <div className="rounded-xl bg-card p-3 ring-1 ring-line">
-      <p className="text-2xl font-bold tabular-nums">{value === null ? `<${k}` : value}</p>
+      <p className="font-display text-4xl font-extrabold leading-none tabular-nums">{value === null ? `<${k}` : value}</p>
       <p className="text-xs text-muted">{label}</p>
     </div>
   );

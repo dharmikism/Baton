@@ -1,0 +1,29 @@
+{
+  "note": "Held-out test for routing memory. Every message is worded differently from the verified cases in src/data/memory-seed.json. 'none' cases should NOT be answered from memory.",
+  "cases": [
+    { "id": "p1", "text": "The government scholarship amount hasn't hit my account yet and rent is due.", "expect": [["financial_shortfall", "fin-scholarship-desk"]] },
+    { "id": "p2", "text": "Can I pay this term's fees in two parts? I don't have it all right now.", "expect": [["financial_shortfall", "fin-fee-instalment"]] },
+    { "id": "p3", "text": "Dad's shop shut down and home can't support me at the moment.", "expect": [["financial_shortfall", "fin-emergency-fund"]] },
+    { "id": "p4", "text": "I've been living on instant noodles and skipping lunch to save cash.", "expect": [["food_insecurity", "welfare-meal-card"]] },
+    { "id": "p5", "text": "My roomie and I fight every single night and I can't rest.", "expect": [["housing", "hostel-resident-tutor"]] },
+    { "id": "p6", "text": "I'm under the attendance cutoff and scared I'll be barred from finals.", "expect": [["attendance_risk", "acad-condonation"]] },
+    { "id": "p7", "text": "I haven't done the lab journal and I skipped three labs.", "expect": [["attendance_risk", "acad-lab-extension"], ["academic_deadline", "acad-lab-extension"]] },
+    { "id": "p8", "text": "The project is due Friday and I'm way behind on it.", "expect": [["academic_deadline", "acad-assignment-extension"]] },
+    { "id": "p9", "text": "Nothing in the algorithms class makes sense to me anymore.", "expect": [["academic_deadline", "acad-peer-tutoring"]] },
+    { "id": "p10", "text": "I've had a bad cough and a fever since Monday.", "expect": [["physical_health", "health-clinic"]] },
+    { "id": "p11", "text": "I was admitted to hospital right in the middle of end sems.", "expect": [["academic_deadline", "acad-exam-deferral"]] },
+    { "id": "p12", "text": "My heart races and I feel on edge before every class.", "expect": [["mental_wellbeing", "couns-drop-in"]] },
+    { "id": "p13", "text": "I don't really have friends here and I feel alone most days.", "expect": [["mental_wellbeing", "couns-peer-listener"]] },
+    { "id": "p14", "text": "My parents are separating and it's all I can think about.", "expect": [["caregiving_or_family", "couns-family-support"]] },
+    { "id": "p15", "text": "I'm dyslexic, could I get more time in tests?", "expect": [["disability_access", "access-disability-cell"]] },
+    { "id": "p16", "text": "I need a study certificate for my bank loan quickly.", "expect": [["documents_or_visa", "registrar-documents"]] },
+    { "id": "p17", "text": "My visa is about to run out.", "expect": [["documents_or_visa", "intl-visa-desk"]] },
+    { "id": "p18", "text": "abhi fees bharne ke paise nahi hai", "expect": [["financial_shortfall", "fin-fee-instalment"]] },
+    { "id": "p19", "text": "roommate ke saath roz jhagda hota hai", "expect": [["housing", "hostel-resident-tutor"]] },
+    { "id": "p20", "text": "My scholarship is still pending. I've started skipping dinner.", "expect": [["financial_shortfall", "fin-scholarship-desk"], ["food_insecurity", "welfare-meal-card"]] },
+    { "id": "p21", "text": "I missed a lot of classes with a fever, and now my attendance is low.", "expect": [["attendance_risk", "acad-condonation"], ["physical_health", "health-clinic"]] },
+    { "id": "n1", "text": "Which electives would you recommend for next semester?", "expect": "none" },
+    { "id": "n2", "text": "How do I join the robotics club?", "expect": "none" },
+    { "id": "n3", "text": "Is the library open on Sunday evenings?", "expect": "none" }
+  ]
+}

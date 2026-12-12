@@ -21,3 +21,13 @@ alter table baton_referrals enable row level security;
 -- With pg_cron enabled you can add a nightly job:
 -- select cron.schedule('baton-retention', '0 3 * * *',
 --   $$delete from baton_referrals where created_at < now() - interval '30 days'$$);
+
+-- Routing memory: short scrubbed need phrases, the office that confirmed them
+-- and which fix from a closed list helped. No names, no messages; referral ids
+-- are one-way hashes. One row per pattern.
+create table if not exists baton_memory (
+  id       text primary key,
+  pattern  jsonb not null
+);
+
+alter table baton_memory enable row level security;
