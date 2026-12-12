@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
+import { FollowUp } from "@/components/FollowUp";
 import { QrCode } from "@/components/QrCode";
 import { QuickExit } from "@/components/QuickExit";
 import { BatonMark, DaysPill, DemoLabel, RerouteNote, ShieldBadge, btn } from "@/components/ui";
@@ -480,7 +481,9 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
   const t = STRINGS[lang];
   // Keep the passes live, so "Checked in" appears when the office scans.
   const { data } = usePoll<StudentView>(`/api/r/${token}`, 3000);
-  const booked: BookedStop[] = data?.booked ?? view.booked;
+  // An answer just given shows at once, until the next poll brings it back.
+  const [answered, setAnswered] = useState<{ booked: BookedStop[]; over: StudentView | null } | null>(null);
+  const booked: BookedStop[] = answered && answered.over === data ? answered.booked : (data?.booked ?? view.booked);
 
   // QR codes need an absolute URL. On the LAN launcher this is the laptop's IP, so a phone can scan it.
   const [origin, setOrigin] = useState("");
@@ -531,6 +534,9 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
                 )}
               </div>
             </div>
+            {b.visited && (
+              <FollowUp stop={b} token={token} lang={lang} onChange={(next) => setAnswered({ booked: next, over: data })} />
+            )}
           </div>
         );
       })}

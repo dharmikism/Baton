@@ -2,7 +2,10 @@ import "server-only";
 import { createHash, createHmac, randomBytes } from "node:crypto";
 import { deadlineDate, getDeadline, getService, type Service } from "../catalog";
 import { demoSlots, type DeadlineInfo } from "../briefs";
+import { nextOption } from "./followup";
 import type { AuditEntry, ReferralDoc, RouteStop } from "../schemas";
+
+export const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export function newToken(): { token: string; hash: string } {
   const token = randomBytes(24).toString("base64url");
@@ -77,7 +80,15 @@ export function bookedView(doc: ReferralDoc, token: string) {
     slot: b.slot,
     pass: passToken(token, doc.id, b.id),
     checkedInAt: b.checkedInAt,
+    /** Ask "did this help?" only once the visit can have happened. */
+    visited: !!b.checkedInAt || !!b.verdict || Date.parse(b.slot) < Date.now(),
+    outcome: b.outcome ?? null,
+    next: b.outcome === "not_yet" ? nextService(doc, b.serviceId) : null,
   }));
+}
+function nextService(doc: ReferralDoc, serviceId: string): Service | null {
+  const next = nextOption(doc, serviceId);
+  return next ? getService(next.serviceId) : null;
 }
 export type BookedStop = ReturnType<typeof bookedView>[number];
 

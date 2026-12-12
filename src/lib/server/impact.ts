@@ -45,10 +45,15 @@ export function computeImpact(docs: ReferralDoc[]) {
     count: suppress(docs.filter((d) => d.needs.some((n) => n.category === c)).length),
   })).filter((n) => n.count !== 0);
 
+  // A second try after "not yet" isn't a new person being told.
+  const firstTries = docs.filter((d) => !d.triedServiceIds?.length);
   const doors = ALL_ROLES.map((r) => ({
     role: r as AnyRole,
-    count: suppress(docs.filter((d) => d.referrerRole === r).length),
+    count: suppress(firstTries.filter((d) => d.referrerRole === r).length),
   })).filter((r) => r.count !== 0);
+
+  const outcomes = docs.flatMap((d) => d.briefs.map((b) => b.outcome)).filter((o) => o !== null && o !== undefined);
+  const helped = outcomes.filter((o) => o === "helped").length;
 
   const bySource = (s: TriageSource) => docs.filter((d) => d.source === s).length;
 
@@ -65,6 +70,14 @@ export function computeImpact(docs: ReferralDoc[]) {
     loopClosure: total >= K_ANON ? connected.length / total : null,
     medianMinutesToConnect: connected.length >= K_ANON ? median(minutes) : null,
     deadlinesBeaten: raced.length >= K_ANON ? { beaten: raced.filter(Boolean).length, of: raced.length } : null,
+    /**
+     * Visits students said helped. Hidden below K answers, and also when either
+     * side is 1..K-1, so nobody can work out who said "not yet".
+     */
+    helped:
+      outcomes.length >= K_ANON && suppress(helped) !== null && suppress(outcomes.length - helped) !== null
+        ? { yes: helped, of: outcomes.length }
+        : null,
     retellsAfterFirst: 0,
     tagModeShare: total >= K_ANON ? bySource("tags") / total : null,
     needs,
@@ -108,6 +121,8 @@ const NEED_WEIGHTS: [NeedCategory, number][] = [
 /** About a term's worth of synthetic referrals over the last 4 weeks. Clearly flagged as simulated. */
 export function simulateTerm(n = 140, now = new Date()): ReferralDoc[] {
   const rand = mulberry32(80);
+  // Separate sequence, so adding follow-up answers leaves the rest of the term unchanged.
+  const answers = mulberry32(81);
   const docs: ReferralDoc[] = [];
   for (let i = 0; i < n; i++) {
     const created = new Date(now.getTime() - (1 + rand() * 27) * 24 * 3600 * 1000);
@@ -127,6 +142,9 @@ export function simulateTerm(n = 140, now = new Date()): ReferralDoc[] {
       ? (2 + rand() * 7) * 24 * 60
       : Math.min(2 * 24 * 60, Math.max(3, Math.exp(Math.log(40) + (rand() + rand() + rand() - 1.5) * 1.6)));
     const at = (m: number) => new Date(created.getTime() + m * 60000).toISOString();
+    const routes = rankRoutes(triage, created);
+    const answered = answers() < 0.6;
+    const outcome = answers() < 0.78 ? ("helped" as const) : ("not_yet" as const);
     docs.push({
       id: newId("sim"),
       tokenHash: newToken().hash,
@@ -138,16 +156,24 @@ export function simulateTerm(n = 140, now = new Date()): ReferralDoc[] {
       summaryForStudent: "",
       replyText: "Simulated referral",
       source,
-      routes: rankRoutes(triage, created),
+      routes,
       status,
       createdAt: created.toISOString(),
       expiresAt: new Date(created.getTime() + 7 * 24 * 3600 * 1000).toISOString(),
       openedAt: status === "sent" ? null : at(Math.min(mins, 20)),
       connectedAt: status === "connected" ? at(mins) : null,
-      briefs: [],
+      briefs:
+        status === "connected" && answered && routes[0]
+          ? [{
+              id: newId("simb"), serviceId: routes[0].serviceId, office: getService(routes[0].serviceId).office, rows: [],
+              studentName: "Simulated", slot: at(mins + 24 * 60), approvedAt: at(mins), passHash: "", checkedInAt: null,
+              verdict: null, solutionId: null, outcome,
+            }]
+          : [],
       audit: [],
       simulated: true,
       learn: false,
+      triedServiceIds: [],
     });
   }
   return docs;

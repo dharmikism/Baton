@@ -31,7 +31,9 @@ export async function POST(request: Request) {
       id,
       passHash: hashToken(passToken(token, doc.id, id)),
       checkedInAt: null,
-      verdict: null, solutionId: null,
+      verdict: null,
+      solutionId: null,
+      outcome: null,
       serviceId: stop.serviceId,
       office: view.service.office,
       rows: buildBriefRows({

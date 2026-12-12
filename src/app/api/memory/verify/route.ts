@@ -37,6 +37,6 @@ export async function POST(request: Request) {
   brief.solutionId = solutionId;
   audit(doc, "verified", brief.serviceId);
   await store.update(doc);
-  const learned = await verify(doc, brief.serviceId, verdict, solutionId);
+  const learned = await verify(doc, brief.serviceId, verdict, brief.outcome === "not_yet" ? null : solutionId);
   return Response.json({ ok: true, verdict, learned, optedIn: doc.learn });
 }

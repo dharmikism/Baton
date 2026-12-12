@@ -46,7 +46,7 @@ To open it on a phone on the same Wi-Fi without the launcher: `npm run dev -- -H
 - **Survey data:** put your real results in `src/data/survey.json` and set `"placeholder": false`. Until then slide 1 says "placeholder" on the chart.
 - **Campus details:** the emergency number in `src/lib/crisis.ts` and the catalog in `src/data/` are demo data.
 - **Test set:** `scripts/test-messages.json` has 20 messages (5 routine, 10 mixed, 5 crisis). With the app running, `npm run eval` checks the crisis gate, its speed, and that each message gets a sensible need.
-- **Routing memory test:** `scripts/memory-test.json` has 24 held-out messages worded differently from every stored phrase. With the app running, `npm run eval:memory` prints a learning curve (0, 10, 25, 52 verified patterns). It erases routing memory on that server, saved patterns included.
+- **Routing memory test:** `scripts/memory-test.json` has 24 held-out messages worded differently from every stored phrase. With the app running, `npm run eval:memory` prints a learning curve (0, 10, 25, 52 verified patterns). It also checks that memory stays quiet when the right office was never learned. It erases routing memory on that server, saved patterns included.
 - **Backup video:** with the app running, `npm run record-demo` drives the real UI on `/stage` through the Rahul script with captions and saves `demo-video/baton-demo.webm` (about 75 s). It needs Edge or Chrome, plus a one-time `npx playwright-core install ffmpeg`. It also works as a click-level end-to-end test.
 - **Phone QR scanning** needs `start-phone.bat`, so the QR holds the laptop's network address instead of `localhost`.
 

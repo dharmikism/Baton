@@ -25,5 +25,18 @@
     { "id": "n1", "text": "Which electives would you recommend for next semester?", "expect": "none" },
     { "id": "n2", "text": "How do I join the robotics club?", "expect": "none" },
     { "id": "n3", "text": "Is the library open on Sunday evenings?", "expect": "none" }
+  ],
+  "freshNote": "Used only for the 'right office never learned' check. Written without adjusting the subject words afterwards.",
+  "fresh": [
+    { "id": "f1", "text": "my scholarship money is late", "expect": [["financial_shortfall", "fin-scholarship-desk"]] },
+    { "id": "f2", "text": "My merit award was supposed to arrive in October and nothing has come.", "expect": [["financial_shortfall", "fin-scholarship-desk"]] },
+    { "id": "f3", "text": "The canteen dues have piled up and I can't clear them.", "expect": [["food_insecurity", "welfare-meal-card"]] },
+    { "id": "f4", "text": "The guy I share a room with plays music till 3am.", "expect": [["housing", "hostel-resident-tutor"]] },
+    { "id": "f5", "text": "I have not been to class for three weeks.", "expect": [["attendance_risk", "acad-condonation"]] },
+    { "id": "f6", "text": "I threw up twice today and can barely stand.", "expect": [["physical_health", "health-clinic"]] },
+    { "id": "f7", "text": "I need extra time in exams because I read slowly.", "expect": [["disability_access", "access-disability-cell"]] },
+    { "id": "f8", "text": "My residence permit papers are stuck.", "expect": [["documents_or_visa", "intl-visa-desk"]] },
+    { "id": "f9", "text": "I need an official letter proving I study here.", "expect": [["documents_or_visa", "registrar-documents"]] },
+    { "id": "f10", "text": "My grandmother is bedridden and I do everything for her.", "expect": [["caregiving_or_family", "couns-family-support"]] }
   ]
 }

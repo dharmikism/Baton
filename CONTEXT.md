@@ -57,7 +57,16 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 - Shown on `/staff` ("Matched 2 staff-verified cases · no AI call · 33 ms"), the pipeline tracker, `/relay`, and a Routing memory panel on `/impact` with a clearly labelled simulated seed (`src/data/memory-seed.json`).
 - **What helped (12 Dec 2026):** after "Right office ✓" the office can pick the fix from a closed list (`src/lib/solutions.ts`), never free text. Once 3 separate referrals share a fix, `/self` shows it before any referral exists: the fix, the office and what to bring, with "Book this", "Just keep this info", "This isn't my situation" (re-routes without memory) and "Change my message". Students never see another student's words, and the card never shows in a crisis.
 - Memory survives restarts: `.data/routing-memory.json` locally (gitignored), the `baton_memory` table with Supabase (re-run `supabase/schema.sql`). Patterns still under 3 confirmations after 180 days are deleted. Demo reset and `npm run eval:memory` erase it.
-- Limits: the seed is simulated until a real term's verdicts exist. With only a few patterns learned, the loose match threshold can suggest a neighbouring fix in the same area (a late scholarship matched "fee in instalments").
+- Limits: the seed is simulated until a real term's verdicts exist. If the right office was never learned, memory can still suggest a wrong one.
+- **Subject check (12 Dec 2026):** a message that names another office's subject (`src/lib/subjects.ts`) can't be answered by a learned case from a different one. `npm run eval:memory` now also measures the worst case, where the right office was never learned: 3 of 21 wrong suggestions (8 of 21 before), and 2 of 10 on fresh messages not used for tuning.
+
+**After the visit (12 Dec 2026):** once the student has checked in, the slot has passed or the office has given its verdict, their page asks "Did this help?" (English and Hindi).
+- "Not yet" offers the next office covering the same need (`src/lib/server/followup.ts`: the named backup, then the shortest wait, never one already tried). It opens a new consent page with their words carried over; nothing is sent until they approve.
+- The office and the referrer never see the answer. `/impact` shows only "Visits that helped", hidden while either side has fewer than 3 answers.
+- If the student says "not yet", the fix the office named doesn't count towards what is shown to others.
+- Limit: the link still expires after 7 days, so a later answer isn't possible.
+
+**CI:** `.github/workflows/ci.yml` runs lint, build and the 25-message test set (crisis cases included) on every push, with no keys needed.
 
 **Friendlier UI (earlier pass):** the home page opens with three doors ("A student told me something", "My friend is going through something", "I'm the one who needs help"). The intake has numbered steps, role chips with icons, a "What happens next" panel, and plainer words ("Find the right help", "3 places that can help"). The student page opens with a greeting and three reassurance chips.
 
@@ -85,6 +94,7 @@ The common thread in the winners: one-sentence problem, a live demo that proves 
 | `/inbox/demo` | Demo phone | Stands in for the SMS carrying the link; vibrates and chimes |
 | `/r/[token]` | Student | Route strip, shields, deadlines, toggles, redaction preview, Approve & book, QR passes, English / हिन्दी |
 | `/self` | Student | Self-referral, same pipeline |
+| `/r/[token]` after the visit | Student | "Did this help?", and the next option if not |
 | `/pass/[token]` | Office | Opened by scanning a QR pass: that office's brief, plus check-in |
 | `/office/demo` | Second tab | Three office columns; briefs arrive live |
 | `/impact` | Dean, judges | Live pilot metrics, aggregates only, small counts hidden |

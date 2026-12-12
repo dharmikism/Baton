@@ -6,6 +6,7 @@ import { SERVICES, getService } from "../catalog";
 import { crisisMatches } from "../crisis";
 import { rulesTriage } from "../fallback";
 import type { ReferralDoc, TriageOutput } from "../schemas";
+import { subjectAllows } from "../subjects";
 import { SOLUTIONS, getSolution } from "../solutions";
 import { createPersistence, type MemoryPersistence, type SavedPattern } from "./memory-store";
 import seedFile from "@/data/memory-seed.json";
@@ -350,6 +351,8 @@ export async function lookup(scrubbedText: string): Promise<MemoryLookup> {
   parts.forEach((clause, i) => {
     let best: { p: Pattern; sim: number } | null = null;
     active.forEach((p, j) => {
+      // Close in meaning isn't enough if the student names another office's subject.
+      if (!subjectAllows(clause, p.serviceId)) return;
       const sim = partVecs && vecs?.[j] ? dot(partVecs[i], vecs[j]!) : lexical(clause, p.phrase);
       if (!best || sim > best.sim) best = { p, sim };
     });
@@ -478,6 +481,28 @@ export async function verify(
   return changed.size;
 }
 
+/**
+ * The student answered "did this help?". A fix they say didn't help stops
+ * counting for their referral; if they change their mind it counts again.
+ * The office confirmation itself stays: it was still the right place to ask.
+ */
+export async function reviseSolution(doc: ReferralDoc, serviceId: string): Promise<void> {
+  const brief = doc.briefs.find((b) => b.serviceId === serviceId);
+  if (!doc.learn || doc.simulated || !brief?.solutionId || !getSolution(serviceId, brief.solutionId)) return;
+  await ready(true);
+  const ref = hashRef(doc.id);
+  const changed: Pattern[] = [];
+  for (const p of state().patterns.values()) {
+    if (p.serviceId !== serviceId || !p.confirmedBy.has(ref)) continue;
+    const refs = p.solutions.get(brief.solutionId) ?? new Set<string>();
+    if (brief.outcome === "not_yet") refs.delete(ref);
+    else refs.add(ref);
+    p.solutions.set(brief.solutionId, refs);
+    changed.push(p);
+  }
+  if (changed.length) await persist("save a student's follow-up", () => db().save(changed.map(toSaved), allSaved));
+}
+
 // ---------- seed, reset, stats ----------
 
 interface SeedCase { phrase: string; category: NeedCategory; serviceId: string; confirmations: number; /** Defaults to the service's first solution. */ solution?: string }
@@ -503,14 +528,14 @@ export async function precompute() {
   missing.forEach((p, i) => (p.vec = vecs[i]));
 }
 
-/** Load simulated verified cases (labelled as such everywhere they show). */
-export async function seed(count = SEED.length): Promise<number> {
+/** Load simulated verified cases (labelled as such everywhere they show). `exclude` leaves offices out, for the eval. */
+export async function seed(count = SEED.length, exclude: string[] = []): Promise<number> {
   await ready();
   const s = state();
   const added: Pattern[] = [];
   const valid = new Set(SERVICES.map((x) => x.id));
   for (const c of seedOrder().slice(0, count)) {
-    if (!valid.has(c.serviceId)) continue;
+    if (!valid.has(c.serviceId) || exclude.includes(c.serviceId)) continue;
     const id = `sim_${createHash("sha256").update(c.phrase).digest("hex").slice(0, 10)}`;
     if (s.patterns.has(id)) continue;
     const refs = Array.from({ length: c.confirmations }, (_, k) => `sim-${id}-${k}`);

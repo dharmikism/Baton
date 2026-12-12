@@ -111,17 +111,22 @@ export default function ImpactPage() {
               </Card>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
               <Mini label="Referrals" value={data.total} />
               <Mini label="Connected" value={data.status.connected} k={data.k} />
               <Mini label="Opened, still choosing" value={data.status.opened} k={data.k} />
               <Mini label="Student said no" value={data.status.declined} k={data.k} />
+              <Mini label="Visits that helped" value={data.helped ? `${data.helped.yes} of ${data.helped.of}` : "–"} />
               <Mini
                 label="Sent with tag mode (no text)"
                 value={data.tagModeShare === null ? null : `${Math.round(data.tagModeShare * 100)}%`}
                 k={data.k}
               />
             </div>
+            <p className="text-xs text-muted">
+              “Visits that helped” comes from students after the visit, not from offices. It shows once enough students
+              have answered both ways to hide any one of them.
+            </p>
             <p className="text-xs text-muted">
               “Student said no” is counted on purpose: consent only means something if declining is easy and normal.
               Counts from 1 to {data.k - 1} show as “&lt;{data.k}”.

@@ -69,12 +69,14 @@ export const Brief = z.object({
   verdict: z.enum(["right", "wrong"]).nullable().default(null),
   /** What the office says helped: an id from solutions.ts. */
   solutionId: z.string().nullable().default(null),
+  /** The student's own answer after the visit. Never shown to the office or the referrer. */
+  outcome: z.enum(["helped", "not_yet"]).nullable().default(null),
 });
 export type Brief = z.infer<typeof Brief>;
 
 export const AuditEntry = z.object({
   at: z.string(),
-  event: z.enum(["created", "opened", "approved", "declined", "pass_viewed", "checked_in", "verified"]),
+  event: z.enum(["created", "opened", "approved", "declined", "pass_viewed", "checked_in", "verified", "followed_up"]),
   serviceId: z.string().nullable().default(null),
 });
 export type AuditEntry = z.infer<typeof AuditEntry>;
@@ -105,6 +107,8 @@ export const ReferralDoc = z.object({
   simulated: z.boolean().default(false),
   /** Student opted in at approval: once an office confirms, the short need phrase may help route others. Off by default. */
   learn: z.boolean().default(false),
+  /** Offices already tried on an earlier referral this one continues from. */
+  triedServiceIds: z.array(z.string()).default([]),
 });
 export type ReferralDoc = z.infer<typeof ReferralDoc>;
 

@@ -2,9 +2,7 @@ import { SELF_ROLE } from "@/lib/categories";
 import { rankRoutes } from "@/lib/rank";
 import { CreateReferralRequest, type ReferralDoc } from "@/lib/schemas";
 import { getStore } from "@/lib/server/store";
-import { audit, newId, newToken } from "@/lib/server/views";
-
-const LINK_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+import { LINK_TTL_MS, audit, newId, newToken } from "@/lib/server/views";
 
 /**
  * Staff taps Send (or a student self-refers): create the referral and its
@@ -40,6 +38,7 @@ export async function POST(request: Request) {
     audit: [],
     simulated: false,
     learn: false,
+    triedServiceIds: [],
   };
   audit(doc, "created");
   await getStore().create(doc);

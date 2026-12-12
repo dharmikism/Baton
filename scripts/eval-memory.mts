@@ -65,6 +65,24 @@ for (const n of steps) {
     `${Math.round(memMs / cases.length)} ms`,
   ]);
 }
+// Sparse memory: every office is learned EXCEPT the ones this message needs.
+// The only right answer is to not suggest anything for it, so each match is a mistake.
+// `fresh` messages were written after the subject veto, to check it isn't just fitted to the cases above.
+const fresh = (JSON.parse(readFileSync(new URL("./memory-test.json", import.meta.url), "utf8")) as { fresh: Case[] }).fresh;
+async function sparse(set: Case[]) {
+  const wrong: string[] = [];
+  for (const c of set) {
+    if (c.expect === "none") continue;
+    await call("/api/memory", "DELETE");
+    await call("/api/memory", "POST", { exclude: c.expect.map((e) => e[1]) });
+    const r = await call("/api/triage", "POST", { scrubbedText: c.text, role: "Professor" });
+    const m = (r.memory?.matches ?? []) as { service: string; similarity: number }[];
+    if (m.length) wrong.push(`${c.id} -> ${m.map((x) => `${x.service} (${x.similarity})`).join(", ")}`);
+  }
+  return wrong;
+}
+const sparseMain = await sparse(cases);
+const sparseFresh = await sparse(fresh);
 await call("/api/memory", "DELETE");
 
 const head = ["Verified patterns", "AI calls avoided", "Memory precision", "Right offices reached", "False answers", "Avg memory time"];
@@ -74,4 +92,7 @@ console.log(`Routing memory learning curve: ${cases.length} held-out messages ag
 console.log(line(head));
 console.log(widths.map((w) => "-".repeat(w)).join("  "));
 for (const r of rows) console.log(line(r));
+const positivesCount = cases.filter((c) => c.expect !== "none").length;
+console.log(`\nRight office never learned (should stay quiet): ${sparseMain.length}/${positivesCount} wrong suggestions, fresh set ${sparseFresh.length}/${fresh.length}`);
+for (const w of [...sparseMain, ...sparseFresh]) console.log(`  ${w}`);
 console.log("\nWithout memory, needs come from the AI if a key is set, otherwise the demo cache or keyword rules.");
