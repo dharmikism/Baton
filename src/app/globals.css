@@ -4,28 +4,33 @@
   --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-scoreboard), var(--font-body), ui-sans-serif, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
 
-  /* Stadium concrete, night-navy ink, a cobalt baton, an amber exchange zone. */
-  --color-paper: #f7f7f2;
+@theme {
+  /* The home page's palette: warm paper, forest ink, a lime highlight. The baton itself stays cobalt and amber. */
+  --color-paper: #faf8f2;
   --color-card: #ffffff;
-  --color-ink: #0f1b2d;
-  --color-muted: #566273;
-  --color-line: #d8dbd4;
-  --color-accent: #3049c6;
-  --color-accent-soft: #e6e9ff;
+  --color-ink: #20392f;
+  --color-muted: #52625a;
+  --color-line: #dbdfd1;
+  --color-accent: #21604b;
+  --color-accent-soft: #e0ead4;
+  --color-lime: #e1f4bb;
+  --color-baton: #3049c6;
   --color-handoff: #ffb020;
   --color-handoff-soft: #fff3d6;
-  --color-track: #0f1b2d;
-  --color-warn: #b45309;
+  --color-track: #183e34;
+  --color-warn: #9a4a07;
   --color-warn-soft: #fdf1e1;
   --color-danger: #b42318;
   --color-danger-soft: #fdecea;
-  --color-conf: #5b3fa8;
-  --color-conf-soft: #efebfa;
-  --color-limited: #0e6f86;
-  --color-limited-soft: #e2f3f6;
-  --color-record: #8a5a00;
-  --color-record-soft: #fbf1dc;
+  /* Privacy levels wear the three door-card tints from the home page. */
+  --color-conf: #4d4290;
+  --color-conf-soft: #e3e3f2;
+  --color-limited: #285c46;
+  --color-limited-soft: #e0ead4;
+  --color-record: #7c4a1c;
+  --color-record-soft: #f3e4d7;
 }
 
 :root {
@@ -308,3 +313,75 @@ h2 {
   .relay-foot { align-items:flex-start; flex-direction:column; }
 }
 @media(prefers-reduced-motion:reduce){ .relay-rail i,.relay-rail div { transition:none; } }
+
+/* Student phone, visit pass and office screens: the home page's type and shapes. */
+.campus h1, .campus h2 { font-family: var(--font-sans); letter-spacing: -.045em; }
+.campus h1 { font-weight: 590; font-size: clamp(30px, 8vw, 38px); line-height: 1.05; }
+.campus h2 { font-weight: 650; line-height: 1.15; }
+.campus-brand { display: inline-flex; align-items: center; gap: 3px; font-size: 27px; line-height: 1; font-weight: 750; letter-spacing: -.07em; }
+
+.phone-hero { position: relative; overflow: hidden; padding: 26px 22px 24px; border-radius: 24px 76px 24px 24px; background: var(--color-track); color: #fffaf0; }
+.phone-hero-title { max-width: 12ch; font-size: clamp(32px, 9vw, 42px); font-weight: 520; line-height: 1.04; letter-spacing: -.06em; }
+.phone-note { margin-top: 20px; padding: 15px 17px; border-radius: 5px 20px 20px 20px; background: #fffaf0; color: var(--color-ink); line-height: 1.5; }
+/* Tight tracking breaks Devanagari, and its marks need taller lines. */
+.campus:lang(hi) :is(h1, h2, .phone-hero-title) { letter-spacing: 0; line-height: 1.35; }
+
+/* A stop on the route. The line draws down once on load, then follows the switch. */
+.stop-line { position: absolute; left: 15px; top: 40px; bottom: 4px; width: 3px; border-radius: 3px; background: var(--color-line); overflow: hidden; }
+.stop-line::after { content: ""; position: absolute; inset: 0; background: var(--color-accent); transform: scaleY(var(--on)); transform-origin: top; transition: transform .45s cubic-bezier(.3, .8, .3, 1); animation: line-down .5s cubic-bezier(.5, 0, .2, 1) backwards; animation-delay: calc(var(--i) * .45s + .35s); }
+.stop-node { transition: background-color .25s, color .25s, border-color .25s; animation: node-in .4s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i) * .45s + .1s); }
+@keyframes line-down { from { transform: scaleY(0); } }
+@keyframes node-in { from { transform: scale(.4); opacity: 0; } }
+
+/* Opens and closes a stop's details with its switch. */
+.fold { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; transition: grid-template-rows .35s cubic-bezier(.3, .8, .3, 1), opacity .25s, visibility 0s .35s; }
+.fold > div { min-height: 0; overflow: hidden; }
+.fold[data-open="true"] { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition-delay: 0s; }
+
+.slot { cursor: pointer; border: 1.5px solid var(--color-line); border-radius: 99px; padding: 8px 14px; font-size: 14px; font-weight: 550; transition: background-color .18s, border-color .18s, color .18s; }
+.slot:hover { border-color: var(--color-accent); }
+.slot:has(:checked) { background: var(--color-track); border-color: var(--color-track); color: #fffaf0; }
+.slot:has(:focus-visible) { outline: 3px solid var(--color-accent); outline-offset: -1px; }
+
+.lime-btn { border-radius: 99px; background: var(--color-lime); color: #19392f; padding: 11px 19px; font-weight: 700; transition: background-color .16s, transform .16s; }
+.lime-btn:hover { background: #fff; }
+.lime-btn:active { transform: scale(.97); }
+.lime-btn:disabled { background: #49695d; color: #eaf1e6; cursor: not-allowed; }
+.phone-dock :focus-visible { outline-color: var(--color-lime); border-radius: 99px; }
+
+/* Booked: the baton runs its lane, the ring lights, and the tick draws. */
+.run-baton { animation: run-baton .85s cubic-bezier(.5, 0, .25, 1) backwards; }
+.run-lane { stroke-dasharray: 1; animation: run-lane .85s cubic-bezier(.5, 0, .25, 1) backwards; }
+.run-ring { transform-box: fill-box; transform-origin: center; animation: run-ring .45s .75s cubic-bezier(.3, 1.6, .5, 1) backwards; }
+.run-tick { stroke-dasharray: 1; animation: run-lane .35s 1.05s ease-out backwards; }
+@keyframes run-baton { from { transform: translateX(-190px); } }
+@keyframes run-lane { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes run-ring { from { transform: scale(.5); fill: transparent; } }
+
+/* Visit pass: a ticket with a torn edge between the details and the code. */
+.ticket { overflow: hidden; border-radius: 22px; background: var(--color-card); border: 1px solid var(--color-line); }
+.ticket-tear { position: relative; border-top: 2px dashed var(--color-line); margin-inline: 18px; }
+.ticket-tear::before, .ticket-tear::after { content: ""; position: absolute; top: -11px; width: 20px; height: 20px; border-radius: 50%; background: var(--color-paper); border: 1px solid var(--color-line); }
+.ticket-tear::before { left: -29px; }
+.ticket-tear::after { right: -29px; }
+.stamp { width: fit-content; border: 2.5px solid currentColor; border-radius: 10px; padding: 5px 12px; font-weight: 750; transform: rotate(-4deg); animation: stamp .35s cubic-bezier(.3, 1.4, .5, 1); }
+@keyframes stamp { from { transform: rotate(-12deg) scale(1.7); opacity: 0; } }
+
+/* Demo phone: a lock screen cut from the home page's hero. */
+.lock { position: relative; min-height: 100vh; overflow: hidden; background: var(--color-track); color: #fffaf0; }
+.lock-photo { position: fixed; inset: 46vh 0 0 0; overflow: hidden; border-radius: 130px 0 0 0; background: #c7c89b; }
+.lock-photo img { object-fit: cover; object-position: 38% center; }
+.lock-time { min-height: 84px; font-size: 84px; line-height: 1; font-weight: 520; letter-spacing: -.07em; font-variant-numeric: tabular-nums; }
+.lock-card { display: block; border-radius: 20px; background: #fffaf0; color: var(--color-ink); padding: 16px 18px; box-shadow: 0 10px 28px #0c241d40; transition: transform .16s; }
+.lock-card:hover { transform: translateY(-2px); }
+.lock-card:active { transform: scale(.985); }
+.buzz { animation: buzz .5s linear; }
+@keyframes buzz { 0%, 42%, 58%, 100% { transform: none; } 8%, 24%, 66%, 82% { transform: translateX(-4px); } 16%, 34%, 74%, 90% { transform: translateX(4px); } }
+.baton-catch { display: inline-flex; flex: none; animation: baton-catch .6s .15s cubic-bezier(.3, 1.4, .5, 1) backwards; }
+@keyframes baton-catch { from { transform: translateX(-70px) rotate(-200deg); opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .stop-line::after, .stop-node, .run-baton, .run-lane, .run-ring, .run-tick, .stamp, .buzz, .baton-catch { animation: none; }
+  .stop-line::after, .stop-node, .fold, .slot, .lime-btn, .lock-card { transition: none; }
+  .lock-card:hover, .lock-card:active, .lime-btn:active { transform: none; }
+}

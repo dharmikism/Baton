@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useState, type CSSProperties } from "react";
 import { FollowUp } from "@/components/FollowUp";
 import { QrCode } from "@/components/QrCode";
 import { QuickExit } from "@/components/QuickExit";
-import { BatonMark, DaysPill, DemoLabel, RerouteNote, ShieldBadge, btn } from "@/components/ui";
+import { BatonMark, DaysPill, DemoLabel, RerouteNote, SHIELD_TINT, ShieldBadge } from "@/components/ui";
 import { buildBriefRows, formatDate, formatSlot, withheldItems, type BriefInput } from "@/lib/briefs";
 import { LANGS, STRINGS, deadlineText, locale, serviceText, withheldText, type Lang } from "@/lib/i18n";
 import type { StopChoice } from "@/lib/schemas";
@@ -120,11 +120,11 @@ function StudentRoute() {
   }
 
   return (
-    <div lang={lang} className="mx-auto w-full max-w-xl px-4 pb-44 pt-12">
+    <div lang={lang} className={`campus mx-auto w-full max-w-xl px-4 pt-14 ${phase === "choosing" || phase === "submitting" ? "pb-48" : "pb-10"}`}>
       <QuickExit label={t.quickExit} hint={t.quickExitHint} />
       <header className="mb-4 flex items-center justify-between gap-2">
-        <span className="flex items-center gap-2 font-semibold">
-          <BatonMark /> Baton
+        <span className="campus-brand">
+          <BatonMark size={31} /> Baton
         </span>
         <div className="flex items-center gap-2">
           <span className="hidden text-xs text-muted sm:inline">{t.privateLink}</span>
@@ -135,7 +135,7 @@ function StudentRoute() {
                 lang={l.id}
                 aria-pressed={lang === l.id}
                 onClick={() => chooseLang(l.id)}
-                className={`rounded-full px-2.5 py-1 font-medium ${lang === l.id ? "bg-ink text-white" : "text-muted hover:text-ink"}`}
+                className={`rounded-full px-2.5 py-1 font-medium ${lang === l.id ? "bg-track text-white" : "text-muted hover:text-ink"}`}
               >
                 {l.label}
               </button>
@@ -166,31 +166,32 @@ function StudentRoute() {
 
       {view && (phase === "choosing" || phase === "submitting") && (
         <>
-          <p className="mb-3 text-lg font-semibold">{t.hello}</p>
-          <div className="rounded-2xl rounded-tl-sm bg-card p-4 shadow-sm ring-1 ring-line">
-            <p className="text-xs font-semibold text-muted">{t.fromYour(view.referrerRole)}</p>
-            <p lang="en" className="mt-1 leading-relaxed">
-              {view.replyText}
-            </p>
+          <div className="phone-hero">
+            <p className="phone-hero-title">{t.hello}</p>
+            <div className="phone-note">
+              <p className="text-sm font-semibold text-muted">{t.fromYour(view.referrerRole)}</p>
+              <p lang="en" className="mt-1">
+                {view.replyText}
+              </p>
+            </div>
+            <ul className="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm font-medium text-[#d2edac]" aria-label="Before you start">
+              {t.reassure.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
           </div>
 
-          <h1 className="mt-6 text-2xl font-bold tracking-tight">{t.yourRoute}</h1>
+          <h1 className="mt-9">{t.yourRoute}</h1>
           <p lang="en" className="mt-1 text-muted">
             {view.summaryForStudent}
           </p>
           <p className="mt-2 text-sm font-medium">{t.youChoose}</p>
-          <ul className="mt-3 flex flex-wrap gap-2" aria-label="Before you start">
-            {t.reassure.map((r) => (
-              <li key={r} className="rounded-full bg-accent-soft px-3 py-1 text-xs font-medium text-accent">
-                {r}
-              </li>
-            ))}
-          </ul>
 
           <ol className="relative mt-5">
             {view.stops.map((stop, i) => (
               <Stop
                 key={stop.serviceId}
+                index={i}
                 stop={stop}
                 last={i === view.stops.length - 1}
                 choice={choices[stop.serviceId]}
@@ -202,10 +203,23 @@ function StudentRoute() {
             ))}
           </ol>
 
-          <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card/95 px-4 py-3 backdrop-blur">
+          <label className="flex items-start gap-3 rounded-2xl border border-line p-4 text-sm text-muted">
+            <input
+              type="checkbox"
+              checked={learn}
+              onChange={(e) => setLearn(e.target.checked)}
+              className="mt-0.5 h-5 w-5 shrink-0 accent-accent"
+            />
+            <span>
+              <span className="block font-semibold text-ink">{t.learnLabel}</span>
+              {t.learnNote}
+            </span>
+          </label>
+
+          <div className="phone-dock fixed inset-x-0 bottom-0 z-40 rounded-t-3xl bg-track px-4 pb-3 pt-4 text-[#fffaf0]">
             <div className="mx-auto max-w-xl space-y-2">
               <label className="block text-sm font-medium" htmlFor="name">
-                {t.yourName} <span className="font-normal text-muted">{t.nameNote}</span>
+                {t.yourName} <span className="font-normal text-[#c9d8cc]">{t.nameNote}</span>
               </label>
               <div className="flex gap-2">
                 <input
@@ -214,37 +228,26 @@ function StudentRoute() {
                   onChange={(e) => setName(e.target.value)}
                   placeholder={t.namePlaceholder}
                   autoComplete="name"
-                  className="min-w-0 flex-1 rounded-xl border border-line px-3 py-2.5"
+                  className="min-w-0 flex-1 rounded-full bg-[#fffaf0] px-4 py-2.5 text-ink placeholder:text-muted"
                 />
                 <button
-                  className={btn.primary}
+                  className="lime-btn shrink-0"
                   onClick={approve}
                   disabled={!name.trim() || included.length === 0 || phase === "submitting"}
                 >
                   {phase === "submitting" ? t.booking : t.approve(included.length)}
                 </button>
               </div>
-              <label className="flex items-start gap-2 text-xs text-muted">
-                <input
-                  type="checkbox"
-                  checked={learn}
-                  onChange={(e) => setLearn(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[var(--color-accent)]"
-                />
-                <span>
-                  <span className="font-medium text-ink">{t.learnLabel}</span> · {t.learnNote}
-                </span>
-              </label>
               {error && (
-                <p role="alert" className="text-sm text-danger">
+                <p role="alert" className="rounded-xl bg-danger-soft px-3 py-2 text-sm text-danger">
                   {error}
                 </p>
               )}
               <div className="flex justify-between text-sm">
-                <button className={btn.ghost} onClick={() => setPhase("paused")}>
+                <button className="rounded-full px-2 py-1.5 text-[#e0e8dd] hover:text-white hover:underline" onClick={() => setPhase("paused")}>
                   {t.notNow}
                 </button>
-                <button className={btn.ghost} onClick={decline}>
+                <button className="rounded-full px-2 py-1.5 text-[#e0e8dd] hover:text-white hover:underline" onClick={decline}>
                   {t.noThanks}
                 </button>
               </div>
@@ -257,6 +260,7 @@ function StudentRoute() {
 }
 
 function Stop({
+  index,
   stop,
   last,
   choice,
@@ -265,6 +269,7 @@ function Stop({
   name,
   lang,
 }: {
+  index: number;
   stop: StudentView["stops"][number];
   last: boolean;
   choice: StopChoice | undefined;
@@ -294,31 +299,41 @@ function Stop({
   const from = stop.reroutedFromService;
 
   return (
-    <li className="relative pb-5 pl-11">
-      {!last && <span className={`absolute left-[15px] top-8 bottom-0 w-1 rounded ${on ? "bg-accent" : "bg-line"}`} />}
+    <li className="relative pb-6 pl-11" style={{ "--i": index, "--on": on ? 1 : 0 } as CSSProperties}>
+      {!last && <span aria-hidden className="stop-line" />}
       <span
         aria-hidden
-        className={`absolute left-0 top-1 flex h-8 w-8 items-center justify-center rounded-full border-4 text-sm font-bold ${
-          on ? "border-accent bg-card text-accent" : "border-line bg-paper text-muted"
+        className={`stop-node absolute left-0 top-1 flex h-8 w-8 items-center justify-center rounded-full border-2 text-sm font-bold ${
+          on ? "border-track bg-track text-lime" : "border-line bg-paper text-muted"
         }`}
       >
         {stop.rank}
       </span>
 
-      <div className={`rounded-2xl border bg-card p-4 shadow-sm transition ${on ? "border-line" : "border-dashed border-line opacity-70"}`}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-semibold leading-tight">{text.name}</h2>
-            <p className="text-sm text-muted">{text.office}</p>
+      <div className={`overflow-hidden rounded-[20px] border bg-card transition-colors ${on ? "border-line" : "border-dashed border-muted/40"}`}>
+        <div className={`p-4 transition-colors ${on ? SHIELD_TINT[s.shield] : "bg-paper"}`}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-xl">{text.name}</h2>
+              <p className="mt-0.5 text-sm text-muted">{text.office}</p>
+            </div>
+            <Toggle on={on} onChange={(v) => onChange({ include: v })} label={t.include(text.name)} />
           </div>
-          <Toggle on={on} onChange={(v) => onChange({ include: v })} label={t.include(text.name)} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <ShieldBadge shield={s.shield} lang={lang} solid />
+            {stop.optional && <span className="rounded-full bg-card px-2 py-0.5 text-xs text-muted">{t.optional}</span>}
+            {s.reporting_duty && (
+              <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">{t.mustAct}</span>
+            )}
+          </div>
         </div>
+        <div className="p-4 pt-3">
 
         {from && (
           <RerouteNote text={t.rerouted(serviceText(from, lang).name, Math.round(from.typical_wait_hours / 24))} />
         )}
 
-        <p className="mt-2 text-sm">{text.blurb}</p>
+        <p className="mt-1">{text.blurb}</p>
 
         <details className="group mt-2 text-sm">
           <summary className="cursor-pointer list-none font-medium text-accent">
@@ -342,21 +357,14 @@ function Stop({
           </div>
         </details>
 
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          <ShieldBadge shield={s.shield} lang={lang} />
-          {stop.optional && <span className="rounded-full bg-paper px-2 py-0.5 text-xs text-muted">{t.optional}</span>}
-          {s.reporting_duty && (
-            <span className="rounded-full bg-warn-soft px-2 py-0.5 text-xs font-semibold text-warn">{t.mustAct}</span>
-          )}
-        </div>
-        <p className="mt-1 text-xs text-muted">
+        <p className="mt-2 text-xs text-muted">
           {t.shieldLine[s.shield]} <DemoLabel lang={lang} />
         </p>
 
         {stop.deadline && deadline && (
           <div className="mt-3 rounded-xl bg-paper p-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold uppercase tracking-wide text-muted">{t.lastTrain}</span>
+              <span className="text-sm font-semibold">{t.lastTrain}</span>
               <DaysPill days={stop.deadline.daysLeft} lang={lang} />
             </div>
             <p className="mt-1 text-sm font-medium">
@@ -368,11 +376,11 @@ function Stop({
           </div>
         )}
 
-        {on && (
-          <>
+        <div className="fold" data-open={on} inert={!on}>
+          <div>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-accent/30 bg-accent-soft/50 p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-accent">{t.theyllSee}</p>
+              <div className="rounded-xl bg-accent-soft p-3">
+                <p className="text-sm font-bold text-accent">{t.theyllSee}</p>
                 <dl className="mt-1 space-y-1 text-sm">
                   {rows.map((r) => (
                     <div key={r.field}>
@@ -389,7 +397,7 @@ function Stop({
                 {lang !== "en" && <p className="mt-2 text-[11px] text-muted">{t.sentAsIs}</p>}
               </div>
               <div className="rounded-xl border border-line p-3">
-                <p className="text-xs font-bold uppercase tracking-wide text-muted">{t.theyWont}</p>
+                <p className="text-sm font-bold">{t.theyWont}</p>
                 <ul className="mt-1 space-y-1 text-sm">
                   {withheld.map((w) => (
                     <li key={w} className="flex gap-1.5">
@@ -405,7 +413,7 @@ function Stop({
 
             {s.optional_fields.length > 0 && (
               <div className="mt-3 space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wide text-muted">{t.addMore}</p>
+                <p className="text-sm font-semibold">{t.addMore}</p>
                 {s.optional_fields.includes("student_note") && (
                   <textarea
                     aria-label={t.notePlaceholder}
@@ -439,25 +447,27 @@ function Stop({
               </div>
             )}
 
-            <div className="mt-3 flex flex-wrap items-center gap-2">
-              <label className="text-sm font-medium" htmlFor={`slot-${s.id}`}>
-                {t.time}
-              </label>
-              <select
-                id={`slot-${s.id}`}
-                value={choice.slot}
-                onChange={(e) => onChange({ slot: e.target.value })}
-                className="rounded-xl border border-line bg-card px-3 py-1.5 text-sm"
-              >
+            <fieldset className="mt-4">
+              <legend className="text-sm font-semibold">{t.time}</legend>
+              <div className="mt-2 flex flex-wrap gap-2 p-0.5">
                 {stop.slots.map((sl) => (
-                  <option key={sl} value={sl}>
+                  <label key={sl} className="slot">
+                    <input
+                      type="radio"
+                      name={`slot-${s.id}`}
+                      value={sl}
+                      checked={choice.slot === sl}
+                      onChange={() => onChange({ slot: sl })}
+                      className="sr-only"
+                    />
                     {formatSlot(sl, locale(lang))}
-                  </option>
+                  </label>
                 ))}
-              </select>
-            </div>
-          </>
-        )}
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        </div>
       </div>
     </li>
   );
@@ -470,7 +480,7 @@ function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) =
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-7 w-12 shrink-0 rounded-full transition ${on ? "bg-accent" : "bg-line"}`}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${on ? "bg-track" : "bg-muted/50"}`}
     >
       <span className={`absolute top-1 h-5 w-5 rounded-full bg-white shadow transition-all ${on ? "left-6" : "left-1"}`} />
     </button>
@@ -494,12 +504,10 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
 
   return (
     <div className="space-y-4">
-      <div className="animate-pop rounded-2xl bg-accent p-6 text-center text-white">
-        <div aria-hidden className="text-5xl">
-          ✓
-        </div>
-        <h1 className="mt-2 text-2xl font-bold">{t.bookedTitle}</h1>
-        <p className="mt-1 text-white/85">{t.bookedBody}</p>
+      <div className="phone-hero">
+        <BatonRun />
+        <h1 className="mt-4">{t.bookedTitle}</h1>
+        <p className="mt-2 text-[#e0e8dd]">{t.bookedBody}</p>
       </div>
       {booked.map((b) => {
         const stop = view.stops.find((s) => s.serviceId === b.serviceId);
@@ -507,26 +515,26 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
         const text = serviceText(stop.service, lang);
         const passPath = `/pass/${b.pass}`;
         return (
-          <div key={b.serviceId} className="rounded-2xl border border-line bg-card p-4">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="font-semibold">{text.name}</h2>
-                <p className="text-sm text-muted">{text.office}</p>
-              </div>
-              <ShieldBadge shield={stop.service.shield} lang={lang} />
-            </div>
-            <p className="mt-2 font-medium">{formatSlot(b.slot, locale(lang))}</p>
+          <div key={b.serviceId} className="ticket">
+            <div className={`p-5 ${SHIELD_TINT[stop.service.shield]}`}>
+            <p className="text-2xl font-semibold tracking-tight">{formatSlot(b.slot, locale(lang))}</p>
+            <h2 className="mt-3 text-lg">{text.name}</h2>
+            <p className="mb-3 text-sm text-muted">{text.office}</p>
+            <ShieldBadge shield={stop.service.shield} lang={lang} solid />
             {text.bring.length > 0 && (
-              <p className="mt-1 text-sm text-muted">
+              <p className="mt-3 text-sm">
                 {t.bring} {text.bring.join(", ")}
               </p>
             )}
-            <div className="mt-3 flex items-center gap-4 rounded-xl bg-paper p-3">
+            </div>
+            <div aria-hidden className="ticket-tear" />
+            <div className="p-5">
+            <div className="flex items-center gap-4">
               {origin && <QrCode value={`${origin}${passPath}`} label={`${t.showPass}: ${text.name}`} size={112} />}
               <div className="space-y-2 text-sm">
                 <p className="font-medium">{t.showPass}</p>
                 {b.checkedInAt ? (
-                  <p className="font-semibold text-accent">✓ {t.checkedIn}</p>
+                  <p className="stamp text-accent">✓ {t.checkedIn}</p>
                 ) : (
                   <Link href={passPath} target="_blank" className="text-accent underline">
                     {t.openPass}
@@ -537,6 +545,7 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
             {b.visited && (
               <FollowUp stop={b} token={token} lang={lang} onChange={(next) => setAnswered({ booked: next, over: data })} />
             )}
+            </div>
           </div>
         );
       })}
@@ -545,11 +554,35 @@ function Booked({ view, token, lang }: { view: StudentView; token: string; lang:
   );
 }
 
+/** The handoff, finished: the baton runs its lane, the ring lights and the tick draws. */
+function BatonRun() {
+  return (
+    <svg aria-hidden viewBox="0 0 260 56" className="block w-full max-w-[290px]">
+      <path className="run-lane" d="M6 28H196" pathLength={1} stroke="#6f9482" strokeWidth={2} strokeLinecap="round" />
+      <g className="run-baton">
+        <rect x="140" y="21" width="52" height="14" rx="7" fill="#7f93f5" />
+        <rect x="174" y="21" width="8" height="14" fill="var(--color-handoff)" />
+      </g>
+      <circle className="run-ring" cx="226" cy="28" r="24" fill="var(--color-lime)" />
+      <path
+        className="run-tick"
+        d="M215 28.5l8 8 14-16"
+        pathLength={1}
+        fill="none"
+        stroke="#19392f"
+        strokeWidth={4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-line bg-card p-6">
-      <h1 className="text-xl font-bold">{title}</h1>
-      <p className="mt-2 text-muted">{children}</p>
+    <div className="phone-hero">
+      <h1>{title}</h1>
+      <p className="mt-3 text-[#e0e8dd]">{children}</p>
     </div>
   );
 }

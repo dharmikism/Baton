@@ -9,18 +9,36 @@ const SHIELD_STYLE: Record<Shield, string> = {
   academic_record: "bg-record-soft text-record border-record/30",
 };
 
+/** The same tint as a background, for card headers. */
+export const SHIELD_TINT: Record<Shield, string> = {
+  confidential: "bg-conf-soft",
+  limited_sharing: "bg-limited-soft",
+  academic_record: "bg-record-soft",
+};
+
 const SHIELD_ICON: Record<Shield, string> = {
   confidential: "🔒",
   limited_sharing: "◐",
   academic_record: "📄",
 };
 
-export function ShieldBadge({ shield, withDetail = false, lang = "en" }: { shield: Shield; withDetail?: boolean; lang?: Lang }) {
+export function ShieldBadge({
+  shield,
+  withDetail = false,
+  solid = false,
+  lang = "en",
+}: {
+  shield: Shield;
+  withDetail?: boolean;
+  /** White fill, for use on a tinted header. */
+  solid?: boolean;
+  lang?: Lang;
+}) {
   const info = { ...SHIELD_INFO[shield], label: STRINGS[lang].shield[shield] };
   return (
     <span className="inline-flex flex-col gap-0.5">
       <span
-        className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${SHIELD_STYLE[shield]}`}
+        className={`inline-flex w-fit items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-semibold ${SHIELD_STYLE[shield]} ${solid ? "bg-card!" : ""}`}
       >
         <span aria-hidden>{SHIELD_ICON[shield]}</span>
         {info.label}
@@ -56,8 +74,8 @@ export function TopBar({ title, right }: { title: string; right?: ReactNode }) {
   return (
     <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line bg-card px-5 py-4">
       <div className="flex items-center gap-2">
-        <Link href="/" className="font-display flex items-center gap-2 text-xl font-black uppercase tracking-wide">
-          <BatonMark />
+        <Link href="/" className="campus-brand">
+          <BatonMark size={30} />
           Baton
         </Link>
         <span className="text-muted">/</span>
@@ -73,7 +91,7 @@ export function BatonMark({ size = 22 }: { size?: number }) {
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
       {/* A relay baton mid-handoff: the tube, and the amber band where the next hand takes it. */}
       <g transform="rotate(-35 12 12)">
-        <rect x="2" y="9" width="20" height="6" rx="3" fill="var(--color-accent)" />
+        <rect x="2" y="9" width="20" height="6" rx="3" fill="var(--color-baton)" />
         <rect x="15" y="9" width="3" height="6" fill="var(--color-handoff)" />
       </g>
     </svg>
@@ -82,10 +100,10 @@ export function BatonMark({ size = 22 }: { size?: number }) {
 
 export const btn = {
   primary:
-    "inline-flex items-center justify-center gap-2 rounded-lg bg-accent px-4 py-2.5 font-semibold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50",
+    "inline-flex items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 font-semibold text-white transition hover:bg-ink disabled:cursor-not-allowed disabled:opacity-50",
   secondary:
-    "inline-flex items-center justify-center gap-2 rounded-lg border border-line bg-card px-4 py-2 font-semibold text-ink transition hover:bg-ink hover:text-white disabled:opacity-50",
-  ghost: "inline-flex items-center justify-center gap-1 rounded-lg px-2 py-1 text-sm text-muted hover:bg-paper hover:text-ink",
+    "inline-flex items-center justify-center gap-2 rounded-full border border-line bg-card px-4 py-2 font-semibold text-ink transition hover:bg-ink hover:text-white disabled:opacity-50",
+  ghost: "inline-flex items-center justify-center gap-1 rounded-full px-2 py-1 text-sm text-muted hover:bg-paper hover:text-ink",
 };
 
 /** Relay: shown on a stop that replaced a service with no slot in time. */

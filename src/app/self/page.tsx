@@ -115,13 +115,13 @@ export default function SelfReferralPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-xl px-4 pb-6 pt-12">
+    <div className="campus mx-auto w-full max-w-xl px-4 pb-6 pt-14">
       <QuickExit />
       <header className="mb-6 flex items-center justify-between">
-        <span className="flex items-center gap-2 font-semibold">
-          <BatonMark /> Baton
+        <span className="campus-brand">
+          <BatonMark size={31} /> Baton
         </span>
-        <span className="text-xs text-muted">No login · no name needed</span>
+        <span className="text-xs text-muted">No login or name needed</span>
       </header>
 
       <div className="intake-intro">

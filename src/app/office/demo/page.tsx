@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { DemoLabel, ShieldBadge, TopBar } from "@/components/ui";
+import { DemoLabel, SHIELD_TINT, ShieldBadge, TopBar } from "@/components/ui";
 import { formatSlot } from "@/lib/briefs";
 import { getService } from "@/lib/catalog";
 import { SOLUTIONS, getSolution } from "@/lib/solutions";
@@ -34,7 +34,7 @@ export default function OfficeDemoPage() {
   const columns = [...MAIN_OFFICES, ...others];
 
   return (
-    <div className="min-h-screen">
+    <div className="campus min-h-screen">
       <TopBar
         title="Office view"
         right={
@@ -80,15 +80,16 @@ export default function OfficeDemoPage() {
 function BriefCard({ brief, fresh }: { brief: OfficeBrief; fresh: boolean }) {
   const service = getService(brief.serviceId);
   return (
-    <article className={`rounded-xl border border-line bg-card p-4 shadow-sm ${fresh ? "animate-arrive" : ""}`}>
-      <div className="flex items-start justify-between gap-2">
+    <article className={`overflow-hidden rounded-[18px] border border-line bg-card ${fresh ? "animate-arrive" : ""}`}>
+      <div className={`flex items-start justify-between gap-2 p-4 ${SHIELD_TINT[service.shield]}`}>
         <div>
           <p className="font-semibold leading-tight">{service.name}</p>
-          <p className="text-sm text-accent">{formatSlot(brief.slot)}</p>
+          <p className="mt-0.5 text-sm">{formatSlot(brief.slot)}</p>
         </div>
-        <ShieldBadge shield={service.shield} />
+        <ShieldBadge shield={service.shield} solid />
       </div>
-      <dl className="mt-3 space-y-2 text-sm">
+      <div className="p-4">
+      <dl className="space-y-2 text-sm">
         {brief.rows.map((r) => (
           <div key={r.field} className="grid grid-cols-[7.5rem_1fr] gap-2">
             <dt className="text-muted">{r.label}</dt>
@@ -107,6 +108,7 @@ function BriefCard({ brief, fresh }: { brief: OfficeBrief; fresh: boolean }) {
         Approved by the student {new Date(brief.approvedAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}
         {service.reporting_duty && " · This service has a reporting duty"}
       </p>
+      </div>
     </article>
   );
 }

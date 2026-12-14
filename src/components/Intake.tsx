@@ -272,7 +272,7 @@ export function Intake({ initialRole = "Professor" }: { initialRole?: IntakeRole
           : "";
 
   return (
-    <div className="min-h-screen">
+    <div className="campus min-h-screen">
       <TopBar
         title={friend ? "Friend" : "Staff"}
         right={

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { BatonMark } from "@/components/ui";
@@ -69,51 +70,62 @@ export default function InboxDemoPage() {
   }, []);
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-track text-white">
+    <div className="campus lock">
+      <div aria-hidden className="lock-photo">
+        <Image src="/campus.jpg" alt="" fill sizes="100vw" />
+      </div>
+
       {banner && (
-        <Link
-          href={banner.link}
-          className="animate-banner absolute inset-x-3 top-3 z-10 block rounded-2xl bg-white/95 p-3 text-ink shadow-2xl"
-        >
-          <div className="flex items-center gap-2 text-xs text-muted">
-            <BatonMark size={16} /> BATON · now
+        <Link href={banner.link} className="lock-card animate-banner absolute! inset-x-3 top-3 z-10 mx-auto max-w-md">
+          <div className="flex items-center gap-3">
+            <span className="baton-catch">
+              <BatonMark size={38} />
+            </span>
+            <div className="min-w-0">
+              <p className="font-semibold leading-snug">Your {banner.from.toLowerCase()} sent you a private link</p>
+              <p className="line-clamp-2 text-sm text-muted">{banner.text}</p>
+            </div>
           </div>
-          <p className="mt-1 font-semibold">Your {banner.from.toLowerCase()} sent you a private link</p>
-          <p className="line-clamp-2 text-sm text-muted">{banner.text}</p>
         </Link>
       )}
 
-      <div className="px-6 pt-20 text-center">
-        <p className="h-16 text-6xl font-light tabular-nums">
-          {now?.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: false })}
-        </p>
-        <p className="mt-1 h-6 text-white/70">
-          {now?.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
-        </p>
-      </div>
+      <div className={banner ? "buzz" : ""}>
+        <div className="relative mx-auto max-w-md px-6 pt-28">
+          <p className="lock-time">
+            {now?.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: false })}
+          </p>
+          <p className="mt-2 h-7 text-lg text-[#d2edac]">
+            {now?.toLocaleDateString("en-IN", { weekday: "long", day: "numeric", month: "long" })}
+          </p>
+        </div>
 
-      <div className="mx-auto mt-10 max-w-md space-y-3 px-4 pb-10">
-        {!armed && (
-          <button onClick={arm} className="w-full rounded-2xl bg-white/10 p-4 text-left ring-1 ring-white/20 hover:bg-white/15">
-            <p className="font-semibold">Tap to turn on the buzz</p>
-            <p className="text-sm text-white/70">Phones only vibrate or chime after a tap on the page.</p>
-          </button>
-        )}
-        {messages.length === 0 && <p className="text-center text-sm text-white/60">No messages yet</p>}
-        {messages.map((m) => (
-          <Link key={m.id} href={m.link} className="block rounded-2xl bg-white/10 p-4 backdrop-blur hover:bg-white/15">
-            <div className="flex items-center justify-between text-xs text-white/60">
-              <span>From your {m.from.toLowerCase()}</span>
-              <span>{new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
-            </div>
-            <p className="mt-1 text-sm leading-relaxed">{m.text}</p>
-            <p className="mt-2 text-sm font-semibold text-emerald-300">Open your route →</p>
-          </Link>
-        ))}
-        <p className="pt-4 text-center text-[11px] uppercase tracking-wide text-white/40">
-          Demo inbox · in production the link arrives by SMS or email
-        </p>
+        <div className="relative mx-auto mt-8 max-w-md space-y-3 px-4 pb-24">
+          {!armed && (
+            <button onClick={arm} className="w-full rounded-[20px] bg-lime p-4 text-left text-ink transition-colors hover:bg-white">
+              <p className="font-semibold">Tap to turn on the buzz</p>
+              <p className="text-sm text-muted">Phones only vibrate or chime after a tap on the page.</p>
+            </button>
+          )}
+          {messages.length === 0 && (
+            <p className="rounded-[20px] border border-white/20 bg-track p-4 text-[#e0e8dd]">No messages yet. A private link will show up here.</p>
+          )}
+          {messages.map((m) => (
+            <Link key={m.id} href={m.link} className="lock-card">
+              <div className="flex items-center justify-between gap-2 text-sm text-muted">
+                <span className="flex items-center gap-1.5">
+                  <BatonMark size={20} /> From your {m.from.toLowerCase()}
+                </span>
+                <span>{new Date(m.createdAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}</span>
+              </div>
+              <p className="mt-2 leading-relaxed">{m.text}</p>
+              <p className="mt-3 w-fit rounded-full bg-track px-4 py-2 text-sm font-semibold text-lime">Open your route →</p>
+            </Link>
+          ))}
+        </div>
       </div>
+      <p className="fixed inset-x-0 bottom-0 bg-track px-4 py-2.5 text-center text-xs text-[#e0e8dd]">
+        Demo inbox. In production the link arrives by SMS or email.
+      </p>
     </div>
   );
 }

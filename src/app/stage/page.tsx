@@ -21,10 +21,13 @@ export default function StagePage() {
   }
 
   return (
-    <div className="flex h-screen flex-col overflow-hidden bg-[#e9e5dd]">
+    <div className="flex h-screen flex-col overflow-hidden bg-[#e6eadb]">
       <header className="flex items-center justify-between gap-3 px-5 py-2">
-        <span className="flex items-center gap-2 font-semibold">
-          <BatonMark /> Baton <span className="font-normal text-muted">· one disclosure, three screens, live</span>
+        <span className="flex items-center gap-3">
+          <span className="campus-brand">
+            <BatonMark size={30} /> Baton
+          </span>
+          <span className="text-muted">One disclosure, three screens, live</span>
         </span>
         <span className="flex items-center gap-3 text-sm">
           <DemoLabel />
