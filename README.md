@@ -1,5 +1,7 @@
 # Baton
 
+> 🏆 **Winner** of the ServiceNow CoInnovation Day 2026 hackathon
+
 A 20-second referral tool for the trusted adult a student confides in. One disclosure becomes consented, need-to-know routes to the right offices, ranked by which deadline closes first.
 
 ## Run it
